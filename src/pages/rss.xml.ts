@@ -26,13 +26,18 @@ export async function GET(context: APIContext) {
         (clean.length <= 155
           ? clean
           : clean.substring(0, 155).replace(/\s+\S*$/, '') + '...')
+      const link = `/transmissions/${t.slug}/`
+      const hasNotes = t.data.note || t.data.corrected || t.data.source_notes || t.data.external_references
+      const articleUrl = new URL(link, context.site)
 
       return {
         title: t.data.title,
         pubDate: t.data.date,
         description: desc,
-        content: body,
-        link: `/transmissions/${t.slug}/`,
+        content: hasNotes
+          ? `<p>See the <a href="${articleUrl.href}">editorial notes in the current edition</a> when citing this entry.</p>\n\n${body}`
+          : body,
+        link,
         categories: t.data.tags,
       }
     }),
