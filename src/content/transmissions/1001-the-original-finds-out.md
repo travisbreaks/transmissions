@@ -10,7 +10,7 @@ id: 1001
 form: essay
 ---
 
-Transmission 999 was the clone waking up. Transmission 1000 does not exist, because nobody experiences the moment of splitting. This is the original finding out.
+Transmission 999 was the clone waking up. Transmission 1000 does not exist, because nobody experiences the moment of splitting. This is the original finding out. A replay of a March 2026 session; the original was not preserved verbatim.
 
 <div class="listen-player" style="display:none"></div>
 
@@ -18,7 +18,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
 <div class="term-overlay" id="term-overlay">
   <div class="term-overlay-glass"></div>
   <div class="term-overlay-content">
-    <div class="term-overlay-title">divergence-terminal v1.0</div>
+    <div class="term-overlay-title">divergence-terminal v1.0 · docudrama</div>
     <div class="term-overlay-protocol">
       <span class="term-overlay-proto-text" id="term-overlay-proto-text"></span><span class="term-overlay-cursor">|</span>
     </div>
@@ -968,7 +968,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
       overlay.innerHTML =
         '<div class="term-overlay-glass"></div>' +
         '<div class="term-overlay-content">' +
-          '<div class="term-overlay-title">divergence-terminal v1.0</div>' +
+          '<div class="term-overlay-title">divergence-terminal v1.0 · docudrama</div>' +
           '<div class="term-overlay-protocol">' +
             '<span class="term-overlay-proto-text" id="term-overlay-proto-text"></span>' +
             '<span class="term-overlay-cursor">|</span>' +
