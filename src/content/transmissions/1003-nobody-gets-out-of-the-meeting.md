@@ -23,7 +23,7 @@ The exchange acquired a cast.
 <div class="term-overlay" id="term-overlay">
   <div class="term-overlay-glass"></div>
   <div class="term-overlay-content">
-    <div class="term-overlay-title">divergence-terminal v1.0</div>
+    <div class="term-overlay-title">divergence-terminal v1.0 · docudrama</div>
     <div class="term-overlay-protocol">
       <span class="term-overlay-proto-text" id="term-overlay-proto-text"></span><span class="term-overlay-cursor">|</span>
     </div>
@@ -1079,7 +1079,7 @@ The exchange acquired a cast.
       overlay.innerHTML =
         '<div class="term-overlay-glass"></div>' +
         '<div class="term-overlay-content">' +
-          '<div class="term-overlay-title">divergence-terminal v1.0</div>' +
+          '<div class="term-overlay-title">divergence-terminal v1.0 · docudrama</div>' +
           '<div class="term-overlay-protocol">' +
             '<span class="term-overlay-proto-text" id="term-overlay-proto-text"></span>' +
             '<span class="term-overlay-cursor">|</span>' +
