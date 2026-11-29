@@ -25,6 +25,18 @@ const transmissions = defineCollection({
     corrected: z.string().optional(),
     // editorial frame shown BEFORE the essay, outside the narrated body (e.g. "An account of the first night, September 6, 2026.")
     note: z.string().optional(),
+    source_notes: z.array(z.object({
+      text: z.string().min(1),
+      source: z.object({ label: z.string().min(1), url: z.string().url().startsWith('https://') }).optional(),
+    })).min(1).optional(),
+    // Published uses of this entry. Only a direct citation earns an archive credit.
+    external_references: z.array(z.object({
+      kind: z.enum(['citation', 'discussion', 'quotation']),
+      publisher: z.string().min(1),
+      note: z.string().min(1),
+      link_text: z.string().min(1),
+      url: z.string().url().startsWith('https://'),
+    })).min(1).optional(),
   }),
 })
 
