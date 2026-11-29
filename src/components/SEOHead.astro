@@ -6,13 +6,12 @@ interface Props {
   type?: 'article' | 'website'
   datePublished?: string
   tags?: string[]
-  keyQuote?: string
   image?: string
   wordCount?: number
   readTime?: number
 }
 
-const { title, description, url, type = 'website', datePublished, tags, keyQuote, image, wordCount, readTime } = Astro.props
+const { title, description, url, type = 'website', datePublished, tags, image, wordCount, readTime } = Astro.props
 const fullTitle = `${title} | TRANSMISSIONS // PROTOCOL`
 const siteName = 'TRAVIS BREAKS // PROTOCOL'
 const author = 'Travis Bonnet'
@@ -76,13 +75,6 @@ const author = 'Travis Bonnet'
     ...(wordCount && { wordCount }),
     ...(readTime && { timeRequired: `PT${readTime}M` }),
     inLanguage: 'en-US',
-    ...(keyQuote && {
-      citation: {
-        '@type': 'CreativeWork',
-        text: keyQuote,
-        author: { '@type': 'Person', name: author },
-      },
-    }),
   })} />
 )}
 

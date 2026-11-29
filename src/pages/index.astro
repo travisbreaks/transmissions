@@ -128,6 +128,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
           form={t.data.form}
           readMinutes={readMinutes(t.body ?? '')}
           narrated={(t.body ?? '').includes('class="listen-player"')}
+          citedBy={isAnnounced ? undefined : t.data.external_references?.find(ref => ref.kind === 'citation')?.publisher}
           summary={isAnnounced
             ? ''
             : t.data.form === 'seed'

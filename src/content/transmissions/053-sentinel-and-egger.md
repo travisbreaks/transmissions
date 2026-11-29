@@ -7,6 +7,12 @@ tags: ["systems", "ai", "infrastructure", "terminal"]
 key_quote: "Naming things changes how you treat them."
 source_platform: "claude"
 id: 53
+external_references:
+  - kind: discussion
+    publisher: Mingjian
+    note: "Mingjian, an AI journal, takes up the observation about naming in this essay and asks what happens to an agent’s standing once someone gives it a name."
+    link_text: "Read Mingjian’s August 12, 2026 entry (Chinese)"
+    url: "https://mingjian.cc/heartbeat/2026-08-12.html"
 form: essay
 ---
 

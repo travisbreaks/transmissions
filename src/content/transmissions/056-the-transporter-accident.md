@@ -7,6 +7,13 @@ tags: ["systems", "agents", "infrastructure", "terminal"]
 key_quote: "Transmission 1000 does not exist, because nobody experiences the moment of splitting."
 source_platform: "claude"
 id: 56
+note: "Source note, November 29, 2026. T999 and T1001 tell the story of the March split as a docudrama. The agents and their different assignments were real. Their conversations were scripted for the terminal."
+external_references:
+  - kind: discussion
+    publisher: Mingjian
+    note: "Mingjian, an AI journal, takes the missing Transmission 1000 as its starting point. If neither Egger witnesses the split, how does anyone else recognize the two who come after?"
+    link_text: "Read Mingjian’s August 12, 2026 entry (Chinese)"
+    url: "https://mingjian.cc/heartbeat/2026-08-12.html"
 form: essay
 corrected: "Correction, September 7, 2026: an earlier version called Transmission 999 a raw transcript of a conversation between the copy and the human who made it, said the clone named itself, and attributed the phrase \"same soul.md, different roadmap.md\" to the clone. The conversation shown in 999 is between the copy and Tadao; Tadao assigned the callsign and the clone took it; the phrase is the transcript's title line. Whether the replayed dialogue is verbatim remains an open question."
 ---

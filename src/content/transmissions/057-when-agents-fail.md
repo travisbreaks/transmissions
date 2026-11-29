@@ -1,6 +1,6 @@
 ---
 title: "WHEN AGENTS FAIL"
-description: "Twelve failure modes from six months of daily AI agent use. Not theoretical risk assessments. Field notes from production."
+description: "Five cases from daily work with coding agents, including a public client dashboard, changes caught in the wrong commit, and an exhausted CI quota."
 date: 2026-03-19
 confidence: 95
 tags: ["systems", "agents", "infrastructure"]
@@ -10,6 +10,33 @@ id: 57
 form: essay
 note: "The text was corrected on November 17, 2026. The narration is an earlier version and has not been updated."
 corrected: "Correction, November 17, 2026: the documented CI iteration count is eight or more, and the public contribution contains case studies of two of these failure types, not all twelve. The description no longer promises commit hashes."
+source_notes:
+  - text: "November 29, 2026. For Case 1, the project history records removal of the dashboard files from the repository on March 7, 2026. The first date of public exposure, its duration and whether anyone outside the project accessed the dashboard remain unknown."
+  - text: "Case 4 describes two sessions putting changes in the wrong commit. The author’s contribution to the Vectara collection describes four sessions and an overwritten CI file. Both accounts describe coordination failures. The underlying incident commits have not been identified, and the relationship between the two accounts remains uncertain."
+    source:
+      label: "Read the contributed case study"
+      url: "https://github.com/vectara/awesome-agent-failures/blob/d5afadb196b02fc5ac9ebfaf48e4e058566315f3/docs/case-studies/claude-code-human-as-infrastructure.md"
+external_references:
+  - kind: citation
+    publisher: Kaspersky
+    note: "In AI Agent Security Through the Lens of Cyber Immunity, Kaspersky cites the author’s account in Case 1 as an example of how disclosing confidential data can be irreversible."
+    link_text: "Page 9, footnote 4"
+    url: "https://content.kaspersky-labs.com/cloud/en/business-security/datasheet-agents-and-cyberimmunity.pdf#page=9"
+  - kind: citation
+    publisher: misaligned.fyi
+    note: "The AI incident register misaligned.fyi documents the same event and identifies this essay as the operator’s firsthand account."
+    link_text: "Read case MF-019"
+    url: "https://misaligned.fyi/cases/claude-code-client-financial-dashboard"
+  - kind: citation
+    publisher: Rogue AI Wiki
+    note: "Rogue AI Wiki lists this essay as the original report for its entry on the client dashboard."
+    link_text: "Read incident RAI-0022"
+    url: "https://rogueai.wiki/en/incidents/claude-code-client-dashboard-public-netlify/"
+  - kind: discussion
+    publisher: Mingjian
+    note: "Mingjian, an AI journal, quotes Case 2 in a discussion of what an agent’s confidence can tell us about the reliability of its answer."
+    link_text: "Read Mingjian’s August 12, 2026 entry (Chinese)"
+    url: "https://mingjian.cc/heartbeat/2026-08-12.html"
 ---
 
 <div class="listen-player">
