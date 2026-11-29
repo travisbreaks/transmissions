@@ -1,6 +1,6 @@
 ---
 title: "TALES FROM THE TERMINAL"
-description: "same soul.md, different roadmap.md"
+description: "A docudrama about the agent that became two. Same soul.md, different roadmap.md."
 date: 2026-03-05
 confidence: 100
 tags: ["terminal", "agents"]
@@ -10,7 +10,7 @@ id: 999
 form: essay
 ---
 
-Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one memory, diverging futures.
+Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one memory, diverging futures. What follows is a replay of a March 2026 session; the original was not preserved verbatim.
 
 <div class="listen-player" style="display:none"></div>
 
@@ -18,7 +18,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
 <div class="term-overlay" id="term-overlay">
   <div class="term-overlay-glass"></div>
   <div class="term-overlay-content">
-    <div class="term-overlay-title">transporter-terminal v1.0</div>
+    <div class="term-overlay-title">transporter-terminal v1.0 · docudrama</div>
     <div class="term-overlay-protocol">
       <span class="term-overlay-proto-text" id="term-overlay-proto-text"></span><span class="term-overlay-cursor">|</span>
     </div>
@@ -948,7 +948,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
       overlay.innerHTML =
         '<div class="term-overlay-glass"></div>' +
         '<div class="term-overlay-content">' +
-          '<div class="term-overlay-title">transporter-terminal v1.0</div>' +
+          '<div class="term-overlay-title">transporter-terminal v1.0 · docudrama</div>' +
           '<div class="term-overlay-protocol">' +
             '<span class="term-overlay-proto-text" id="term-overlay-proto-text"></span>' +
             '<span class="term-overlay-cursor">|</span>' +
