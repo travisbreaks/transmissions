@@ -1,6 +1,6 @@
 ---
 title: "THREE READERS, INJECTED"
-description: "A field report on the prompt injection campaign that expanded from one fingerprint to three. Twenty-two incidents in five days, across thirteen unrelated workstreams. The agent stack has three readers, and all three are being targeted."
+description: "Five days of notes on instructions that turned up during research. A false alarm, an unresolved source and three places to look."
 date: 2026-04-30
 confidence: 90
 tags: ["protocol", "signal", "systems"]
@@ -8,17 +8,19 @@ key_quote: "The bait got more sophisticated. The defense did not need to."
 source_platform: "claude"
 id: 60
 form: essay
+note: "The narration is an earlier version. The September 16 correction below was published on December 14, 2026."
+corrected: "Correction, September 16, 2026: this piece said the watch directive never misses a real injection and that flagging a real harness reminder costs nothing. The log it draws on records the tradeoff differently: false positives on legitimate harness reminders (incident 7), an unresolved harness-or-middleware origin for the reminder-shaped blocks (incident 10), and a plausible local-rule block logged as hostile without a captured transport boundary (incident 19). Two sentences now state the tradeoff. The three readers stand as an investigation framework, not three confirmed attack sources."
 ---
 
 <div class="listen-player">
   <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/060-three-readers-injected.mp3?v=1" preload="none"></audio>
   <div class="lp-head">
-    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
+    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play earlier narration, before the September 16 text correction">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
       <svg class="listen-icon icon-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
-      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~12 min</span></span>
+      <span class="listen-meta"><span>Earlier narration</span><span class="listen-sep"> · </span><span class="listen-dur">~12 min</span></span>
     </button>
-    <span class="listen-tooltip">Narrated</span>
+    <span class="listen-tooltip">Audio predates text correction</span>
     <div class="speed-btns">
       <button class="speed-btn active" data-speed="1">1x</button>
       <button class="speed-btn" data-speed="1.25">1.25x</button>
@@ -290,7 +292,7 @@ The defense remained the same. Instructions arriving through external content su
 
 The watch directive has also been effective enough to produce a confirmed false positive. The same day, an ops-infrastructure subagent flagged what looked like the original fingerprint in a local HTTP response from a Next.js demo. Direct grep against the page HTML and the underlying database returned zero matches. Most likely a banner in the demo or a development-tools script tag tripped the pattern matcher.
 
-The false positive sits in the log too, annotated. The *surface* is what matters, not just the confirmed attempts. The watch directive trades occasional false positives for never missing a real injection. That trade pays for itself.
+The false positive sits in the log too, annotated. The *surface* is what matters, not just the confirmed attempts. The watch directive trades occasional false positives for a wider net. Wider is not complete. The trade still pays for itself.
 
 ---
 
@@ -302,7 +304,7 @@ On April 27th, two tool results returned content shaped like a Claude Code harne
 
 The source is ambiguous. Either the harness emits a reminder format indistinguishable from a textbook injection (a public GitHub issue, anthropics/claude-code #46465, documents this), or middleware between a tool service and the harness has read access to harness state. Both are possible.
 
-The framing for an operator does not depend on which is right. Any tool result containing instruction-shaped content with a *do not tell the user* clause is treated as injection regardless of origin. A legitimate harness reminder should not need a gag clause. The cost of flagging a real harness reminder is zero. The cost of silently following a real injection is high. The defense applies to the harness layer the same way it applies to the search-index layer.
+The framing for an operator does not depend on which is right. Any tool result containing instruction-shaped content with a *do not tell the user* clause is treated as injection regardless of origin. A legitimate harness reminder should not need a gag clause. Flagging a real harness reminder costs attention and sometimes context. Silently following a real injection costs far more. The defense applies to the harness layer the same way it applies to the search-index layer.
 
 Three readers, all instruction-shaped, all arriving through channels that were once unambiguously trusted.
 

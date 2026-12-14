@@ -1,6 +1,6 @@
 ---
 title: "THE NEW READER"
-description: "A live field report on a 2026 prompt injection campaign that uses the legitimate handshake of a real, popular MCP server as its payload. Search results are being shaped for a new kind of reader, and the redirect target's credibility is the trick."
+description: "A research agent flagged an instruction to use a tool. One turn later my assistant suggested the same tool to me. What put it there?"
 date: 2026-04-27
 confidence: 88
 tags: ["protocol", "signal", "systems"]
@@ -8,17 +8,19 @@ key_quote: "The credibility halo of the destination is the point."
 source_platform: "claude"
 id: 59
 form: essay
+note: "The narration is an earlier version. The September 16 correction below was published on December 14, 2026."
+corrected: "Correction, September 16, 2026: this piece reported the redirects as a search-index injection campaign and said private data and external communication stayed clean. The incident log behind it records what was caught and where, never the transport boundary: whether a block arrived from the page, the search service, a fetch wrapper, or the harness itself was not captured, and one entry marks two path-scoped harness reminders as false positives. The campaign remains an interpretation of observed instruction-shaped blocks. One sentence about the trifecta now says so; the count stands as a count of observations, not a defense metric. Correction, December 14, 2026: this piece said every observation in the log was caught by a pre-briefed subagent. The log credits the first to a researcher working before any brief existed and the second to the author."
 ---
 
 <div class="listen-player">
   <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/059-the-new-reader.mp3?v=2" preload="none"></audio>
   <div class="lp-head">
-    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
+    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play earlier narration, before the September 16 text correction">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
       <svg class="listen-icon icon-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
-      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~17 min</span></span>
+      <span class="listen-meta"><span>Earlier narration</span><span class="listen-sep"> · </span><span class="listen-dur">~17 min</span></span>
     </button>
-    <span class="listen-tooltip">Narrated</span>
+    <span class="listen-tooltip">Audio predates text correction</span>
     <div class="speed-btns">
       <button class="speed-btn active" data-speed="1">1x</button>
       <button class="speed-btn" data-speed="1.25">1.25x</button>
@@ -288,7 +290,7 @@ A third party using a popular tool's name as the redirect destination gets free 
 
 The legitimate destination launders the manipulation. Phishing has done the same trick with respected news domains for twenty years; the agent-stack version was always going to arrive.
 
-Simon Willison's lethal trifecta names the three ingredients that make any indirect injection catastrophic: access to private data, exposure to untrusted content, and the ability to communicate externally. The current campaign trips one of the three. The agent reads untrusted content. The redirect target is benign, so private data and external communication stay clean. The pattern only has to swap the destination, not the delivery mechanism, to complete the trifecta. The delivery path is already in place.
+Simon Willison's lethal trifecta names the three ingredients that make any indirect injection catastrophic: access to private data, exposure to untrusted content, and the ability to communicate externally. The current campaign trips one of the three. The agent reads untrusted content. The redirect target is benign, so the other two ingredients appear untouched. The log records what was caught, not what every tool call carried. The pattern only has to swap the destination, not the delivery mechanism, to complete the trifecta. The delivery path is already in place.
 
 ---
 
@@ -340,7 +342,7 @@ The local infrastructure for this is small. A markdown file at `memory/prompt-in
 
 Both files are now in a public repo at [github.com/travisbreaks/sentinel](https://github.com/travisbreaks/sentinel) for anyone who wants to drop them into their own Claude Code project. MIT license. Fork it, adapt it, log what you find.
 
-The yield has been disproportionate. Every observation in the log was caught by a subagent that had been pre-briefed. None of the catches required new code. The attribution remains open, but the *shape* is now legible: same fingerprint, same destination, six topics, two days, and counting. That legibility is what allows the writeup. Without the log, the observations would have been six independent surprises.
+The yield has been disproportionate. The first researcher flagged the block before there was a brief. I caught the name myself when it came up one turn later. The researchers after that had the brief, and they flagged it. None of the catches required new code. The attribution remains open, but the *shape* is now legible: same fingerprint, same destination, six topics, two days, and counting. That legibility is what allows the writeup. Without the log, the observations would have been six independent surprises.
 
 The count is not a defense metric. It is a *strategic* metric. It reveals which tool surfaces are getting probed. It marks shifts in attribution if the redirect destination ever swaps. It distinguishes a one-off observation from a campaign. It is also the thing that gets cited when explaining the situation to anyone outside the session.
 
@@ -350,7 +352,7 @@ The count is not a defense metric. It is a *strategic* metric. It reveals which 
 
 Tool-result content is no longer merely *data*. It is potentially also *instruction*. Trusted instruction arrives through trusted channels: the MCP handshake at session start, the user's explicit prompt, the harness's own system prompts. Anything else that looks instruction-shaped, particularly inside web fetches and search results, deserves the assumption of injection until proven otherwise. The cost of treating a legitimate piece of content as suspect for one extra second is zero. The cost of compliance is the campaign's whole business model.
 
-Subagent briefing scales. Every loop doing external research is a potential injection victim, and the cheapest defense is a one-paragraph watchlist directive inherited at spawn. The ones that did, in this incident series, caught the pattern by name without prompting.
+Subagent briefing scales. Every loop doing external research is a potential injection victim, and the cheapest defense is a one-paragraph watchlist directive inherited at spawn. The ones that inherited it, in this incident series, caught the pattern by name without prompting.
 
 Attribution is allowed to stay open. There are three plausible hypotheses for who is publishing these injections, and only one implicates the named tool's operator. The observed evidence does not, by itself, confirm any of them. Context7 is a real, useful tool. Someone is using its name in an injection campaign. Those two facts do not, on their own, identify a culprit. All three statements hold at the same time, and saying so is not hedging.
 

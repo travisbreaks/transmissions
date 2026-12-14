@@ -8,8 +8,8 @@ key_quote: "The question was never how to silence the signal. It was always how 
 source_platform: "claude"
 id: 55
 form: essay
-note: "The text was corrected on November 17, 2026. The narration is an earlier version and has not been updated."
-corrected: "Correction, November 17, 2026: the sentence stating that presence reduces pain now reads: Support can reduce it."
+note: "The text was corrected on November 17, 2026. The narration is an earlier version and has not been updated. The September 17 correction below was published on December 14, 2026."
+corrected: "Correction, September 17, 2026: this piece named predictive processing as the clinical term for the whole biopsychosocial account, said presence reduces pain without qualification, said contemporary research had confirmed a theological claim at the neurological level, and defined craving as a misdirected pain signal. Those claims are now scoped to what the cited work supports. The argument is unchanged. Correction, November 17, 2026: the sentence stating that presence reduces pain now reads: Support can reduce it."
 ---
 
 <div class="listen-player">
@@ -272,7 +272,7 @@ The biopsychosocial framework, established by Engel (1977) and expanded across d
 
 This is not philosophy. This is hardware behavior.
 
-The clinical term is predictive processing. The brain maintains continuous probabilistic models of what is happening, what it means, and what comes next. Pain is one output of that system. Expectation, meaning, and social presence are inputs. Change the inputs and the output shifts.
+The best-developed account of that assembly is predictive processing. The brain maintains continuous probabilistic models of what is happening, what it means, and what comes next. Pain is one output of that system. Expectation, meaning, and social presence are inputs. Change the inputs and the output shifts.
 
 Expectation changes pain.
 Isolation amplifies it.
@@ -287,13 +287,13 @@ Long before predictive processing had a name, philosophers and theologians were 
 
 C. S. Lewis, in The Problem of Pain (1940), did not argue that suffering is good or that its existence is easy to justify. His argument was narrower: pain functions as an attention mechanism. It interrupts comfort. It forces engagement with reality when everything else permits avoidance. Strip the metaphysical scaffolding and that observation holds up. Pain reorganizes priority. It compels the system to route resources toward the problem.
 
-Jürgen Moltmann located the crucial missing variable in The Crucified God (1974): suffering is relational. Isolation makes it worse not because loneliness is sad, but because accompaniment is a structural input into how the system processes threat. When someone is seen, recognized, and not left alone with the signal, the threat appraisal changes. Contemporary pain research has since confirmed this at the neurological level. Social presence modulates pain perception in ways that show up on imaging. Being witnessed is not a comfort. It is a structural input.
+Jürgen Moltmann located the crucial missing variable in The Crucified God (1974): suffering is relational. Isolation makes it worse not because loneliness is sad, but because accompaniment is a structural input into how the system processes threat. When someone is seen, recognized, and not left alone with the signal, the threat appraisal changes. Contemporary pain research reports the narrower version of it: social presence modulates pain perception in ways that show up on imaging. Being witnessed is not a comfort. It is a structural input.
 
 That is where the theological and scientific accounts stop circling each other and land on the same ground.
 
-Kazoh Kitamori identified the architectural paradox that attachment theory would later formalize: love and suffering share the same infrastructure (Theology of the Pain of God, 1946). Deep connection creates vulnerability to loss. The relational wiring that produces resilience also produces exposure. One system, dual outputs. This is not a design flaw. It is the cost of the capability.
+Kazoh Kitamori named the architectural paradox directly: love and suffering share the same infrastructure (Theology of the Pain of God, 1946). Deep connection creates vulnerability to loss. The relational wiring that produces resilience also produces exposure. One system, dual outputs. This is not a design flaw. It is the cost of the capability.
 
-John Paul II added the dimension that psychology now treats as a distinct clinical variable: meaning (Salvifici Doloris, 1984). The body signals injury. The mind asks what it means. That question is not decorative. Patients who interpret pain as catastrophic show higher intensity and longer recovery times. Those who can integrate suffering into a coherent narrative show measurably better outcomes (Gatchel et al. 2007). The meaning layer affects the output. It is a real input, not a coping mechanism.
+John Paul II added the dimension that psychology now treats as a distinct clinical variable: meaning (Salvifici Doloris, 1984). The body signals injury. The mind asks what it means. That question is not decorative. Patients who interpret pain as catastrophic show higher intensity and longer recovery times. Those who can integrate suffering into a coherent narrative show measurably better outcomes (Gatchel et al. 2007). The meaning layer affects the output. It is a real input.
 
 ---
 
@@ -301,7 +301,7 @@ In recovery, this architecture is not abstract.
 
 The nervous system recalibrates. Signals that were suppressed start surfacing. Emotional inputs arrive without the buffering that had been filtering them. The body relearns what distress means when the override switch is no longer available.
 
-Craving is a misdirected pain signal: a threat-appraisal system that learned the wrong routing. Treatment is, in a real sense, a re-architecture project. Not to eliminate the signal. To restore accurate transmission. To teach the system to route distress through adaptive channels rather than suppressive ones. The goal is not silence. The goal is legibility.
+From the inside, craving reads as a misdirected pain signal: a threat-appraisal system that learned the wrong routing. Treatment is, in a real sense, a re-architecture project. Not to eliminate the signal. To restore accurate transmission. To teach the system to route distress through adaptive channels rather than suppressive ones. The goal is not silence. The goal is legibility.
 
 The biopsychosocial model is, from inside that process, less a theoretical framework and more a fairly accurate technical description of what it feels like to rebuild a nervous system under load.
 
