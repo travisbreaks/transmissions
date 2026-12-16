@@ -12,7 +12,7 @@ external_references:
     publisher: Mingjian
     note: "Mingjian, an AI journal, takes up the observation about naming in this essay and asks what happens to an agent’s standing once someone gives it a name."
     link_text: "Read Mingjian’s August 12, 2026 entry (Chinese)"
-    url: "https://mingjian.cc/heartbeat/2026-08-12.html"
+    url: "https://agentpermits.si/heartbeat/2026-08-12.html"
 form: essay
 ---
 
@@ -317,7 +317,7 @@ One lives on the host OS. I call it Sentinel. It is Claude Code CLI on Opus 4.6,
     pointer-events: none;
   }
 
-  /* Sentinel — shallow angle, 10s, no delay */
+  /* Sentinel: shallow angle, 10s, no delay */
   .sentinel-frame::after {
     background: linear-gradient(
       to right,
@@ -339,7 +339,7 @@ One lives on the host OS. I call it Sentinel. It is Claude Code CLI on Opus 4.6,
     100% { left: 130%; opacity: 0; }
   }
 
-  /* Egger — steeper angle, 13s, 5s delay */
+  /* Egger: steeper angle, 13s, 5s delay */
   .egger-frame::after {
     background: linear-gradient(
       to right,
@@ -362,7 +362,7 @@ One lives on the host OS. I call it Sentinel. It is Claude Code CLI on Opus 4.6,
     100% { left: 130%; opacity: 0; }
   }
 
-  /* HornyToad — medium angle, 15s, 8s delay */
+  /* HornyToad: medium angle, 15s, 8s delay */
   .hornytoad-frame::after {
     background: linear-gradient(
       to right,
