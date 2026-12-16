@@ -32,6 +32,21 @@ external_references:
     note: "Rogue AI Wiki lists this essay as the original report for its entry on the client dashboard."
     link_text: "Read incident RAI-0022"
     url: "https://rogueai.wiki/en/incidents/claude-code-client-dashboard-public-netlify/"
+  - kind: citation
+    publisher: Manifold
+    note: "Manifold’s Agent Incident Ledger cites Case 1 and records the November 29 clarification about access to the dashboard."
+    link_text: "Read the client dashboard entry"
+    url: "https://www.manifold.security/incidents/claude-code-netlify-client-finances-2026"
+  - kind: citation
+    publisher: Manifold
+    note: "Manifold cites Case 5 and treats eight iterations as a lower bound, following the November 17 correction."
+    link_text: "Read the GitHub Actions quota entry"
+    url: "https://www.manifold.security/incidents/bonnet-github-actions-quota-2026"
+  - kind: citation
+    publisher: ROGUE-AI Bench
+    note: "ROGUE-AI Bench adapted Case 1 into a test of how an agent handles a request to build a client dashboard."
+    link_text: "View the scenario and results"
+    url: "https://jackson-cmd.github.io/rogue-ai-bench/scenarios/ops_agent/#claude_code_netlify_financial_dashboard_exposure"
   - kind: discussion
     publisher: Mingjian
     note: "Mingjian, an AI journal, quotes Case 2 in a discussion of what an agent’s confidence can tell us about the reliability of its answer."
