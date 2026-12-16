@@ -6,6 +6,7 @@ import EmailCapture from '../components/EmailCapture.astro'
 import ReadAlong from '../components/ReadAlong.astro'
 import FloatingPlayer from '../components/FloatingPlayer.astro'
 import { published } from '../lib/published'
+import { proseWordCount, readMinutes } from '../lib/prose'
 
 export async function getStaticPaths() {
   const transmissions = published(await getCollection('transmissions'))
@@ -60,9 +61,9 @@ const formattedDate = entry.data.date.toLocaleDateString('en-US', {
 
 const isoDate = entry.data.date.toISOString().split('T')[0]
 
-// A terminal's raw body includes its player and timing data, not just words to read.
-const wordCount = hasTerminalPlayer ? undefined : (entry.body?.split(/\s+/).length ?? 0)
-const readTime = wordCount === undefined ? undefined : Math.max(1, Math.ceil(wordCount / 200))
+// Match the archive's prose estimates. Interactive replays have no reading time.
+const wordCount = hasTerminalPlayer ? undefined : proseWordCount(entry.body ?? '')
+const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
 ---
 
 <BaseLayout>
