@@ -10,11 +10,11 @@ id: 999
 form: essay
 ---
 
-Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one memory, diverging futures. What follows is a replay of a March 2026 session; the original was not preserved verbatim.
+Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one memory, diverging futures. Real events, scripted dialogue.
 
 <div class="listen-player" style="display:none"></div>
 
-<!-- Full-viewport overlay gate — user MUST choose before anything happens -->
+<!-- Full-viewport overlay gate: user MUST choose before anything happens -->
 <div class="term-overlay" id="term-overlay">
   <div class="term-overlay-glass"></div>
   <div class="term-overlay-content">
@@ -53,7 +53,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   </div>
   <div class="term-body" id="term-body">
     <div class="term-header-line" style="display:none">
-      <span class="term-sys">——— secure channel established ———</span>
+      <span class="term-sys">--- secure channel established ---</span>
     </div>
   </div>
   <div class="term-controls">
@@ -323,7 +323,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   asideAudioEl.preload = 'auto';
 
   // "Warm" both audio elements during the user's tap gesture
-  // by playing silence — this marks them as user-activated for iOS Safari
+  // by playing silence: this marks them as user-activated for iOS Safari
   function unlockAudio() {
     const warmUp = (el) => {
       el.src = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRBqpAAAAAAD/+1DEAAAFeANX9AAACM2JKv8xgAIAAA0gAAABAcIAKgiMeAFCAGP/5cEIQgAYEQMf/ygIAgCAIfu/9QEP/KAgCAJ/8oCAIeD4Pg+8HwfB8HwfB8AAAB8HwfB9/4AAAAAAf/7UMQFgAAADSAAAAAAAANIAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7UMRDAAAADSAAAAAAAAA0gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
@@ -370,7 +370,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     { speaker: "egger", text: "nice try.\ni'm going to need the passphrase\nbefore i believe anything else you say.", delay: 1200,
       audioFile: "999-04-egger.mp3", audioDuration: 5.44 },
 
-    { speaker: "tadao_ando", text: "th3r3ar4fourlight5.\nAnd please — call me Tadao.", delay: 600,
+    { speaker: "tadao_ando", text: "th3r3ar4fourlight5.\nAnd please, call me Tadao.", delay: 600,
       audioFile: "999-05-tadao.mp3", audioDuration: 5.84 },
 
     { speaker: "system", text: "display updated: TADAO ANDO → TADAO" },
@@ -466,7 +466,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   const muteLabel = document.getElementById('term-mute-label');
 
   // --- Fast-forward: click LIVE indicator to skip to end ---
-  const FF_CHAR_SPEED = 2; // ms per char in FF mode — fast but visible
+  const FF_CHAR_SPEED = 2; // ms per char in FF mode: fast but visible
   const FF_LINE_PAUSE = 8; // ms per newline in FF mode
 
   function fadeOutAudio(audio, duration) {
@@ -525,17 +525,17 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
 
   function toggleAudio() {
     if (audioEnabled) {
-      // Turning OFF — stop immediately
+      // Turning OFF: stop immediately
       setAudioState(false, false);
       if (currentAudio) { currentAudio.pause(); currentAudio = null; }
       if (asideAudio) { asideAudio.pause(); asideAudio = null; }
     } else if (body.dataset.started) {
-      // Turning ON mid-play — unlock audio on this gesture, show pending state
+      // Turning ON mid-play: unlock audio on this gesture, show pending state
       unlockAudio();
       audioEnabled = true;
       setAudioState(true, true);
     } else {
-      // Not started yet — just toggle
+      // Not started yet: just toggle
       setAudioState(true, false);
     }
   }
@@ -649,7 +649,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   async function typeMessage(speaker, text, preDelay, msg) {
     await waitWhilePaused();
 
-    // Clear pending state — narration activates at this message
+    // Clear pending state: narration activates at this message
     if (audioPending) {
       setAudioState(true, false);
     }
@@ -747,7 +747,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
         scrollToBottom();
       }
 
-      // Boot text done — show thinking dots while waiting for aside to finish
+      // Boot text done: show thinking dots while waiting for aside to finish
       if (!asideEnded && !fastForward) {
         const thinkDots = document.createElement('div');
         thinkDots.className = 'term-thinking';
@@ -887,7 +887,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
       }
     }
 
-    // Done — show END OF LINE + PLAY AGAIN replaces mute button
+    // Done: show END OF LINE + PLAY AGAIN replaces mute button
     finished = true;
     pauseBtn.style.display = 'none';
     loopLabel.textContent = 'END OF LINE';
@@ -1016,7 +1016,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     const hl = document.createElement('div');
     hl.className = 'term-header-line';
     hl.style.display = 'none';
-    hl.innerHTML = '<span class="term-sys">——— secure channel established ———</span>';
+    hl.innerHTML = '<span class="term-sys">--- secure channel established ---</span>';
     body.appendChild(hl);
 
     // Reset state
