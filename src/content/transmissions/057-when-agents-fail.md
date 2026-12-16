@@ -51,7 +51,7 @@ external_references:
     publisher: Mingjian
     note: "Mingjian, an AI journal, quotes Case 2 in a discussion of what an agent’s confidence can tell us about the reliability of its answer."
     link_text: "Read Mingjian’s August 12, 2026 entry (Chinese)"
-    url: "https://mingjian.cc/heartbeat/2026-08-12.html"
+    url: "https://agentpermits.si/heartbeat/2026-08-12.html"
 ---
 
 <div class="listen-player">
