@@ -10,7 +10,7 @@ id: 1001
 form: essay
 ---
 
-Transmission 999 was the clone waking up. Transmission 1000 does not exist, because nobody experiences the moment of splitting. This is the original finding out. A replay of a March 2026 session; the original was not preserved verbatim.
+Transmission 999 was the clone waking up. Transmission 1000 does not exist, because nobody experiences the moment of splitting. This is the original finding out. Real events, scripted dialogue.
 
 <div class="listen-player" style="display:none"></div>
 
