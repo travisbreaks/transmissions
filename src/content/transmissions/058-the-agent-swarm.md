@@ -7,25 +7,25 @@ tags: ["systems", "agents", "infrastructure"]
 key_quote: "Capability without oversight is a detonator looking for a circuit."
 source_platform: "claude"
 id: 58
-note: "Editorial note, November 29, 2026. T999 and T1001 tell the story of the March sessions as scripted docudramas. Transmission 057 reports twelve failure modes, groups them into seven categories and presents five cases in detail. The original text and narration below predate these clarifications."
+note: "Editorial note, November 29, 2026. T999 and T1001 tell the story of the March sessions as scripted docudramas. Transmission 057 reports twelve failure modes, groups them into seven categories and presents five cases in detail. The original text and narration below predate these clarifications. Update, December 16, 2026. The text now calls T999 and T1001 scenes. The narration predates this revision."
 external_references:
   - kind: quotation
     publisher: Mingjian
     note: "Mingjian, an AI journal, quotes the detonator image from this essay’s warning about capability without oversight."
     link_text: "Read Mingjian’s August 12, 2026 entry (Chinese)"
-    url: "https://mingjian.cc/heartbeat/2026-08-12.html"
+    url: "https://agentpermits.si/heartbeat/2026-08-12.html"
 form: essay
 ---
 
 <div class="listen-player">
   <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/058-the-agent-swarm.mp3?v=5" preload="none"></audio>
   <div class="lp-head">
-    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
+    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play earlier narration, before the Terminal scene revision">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
       <svg class="listen-icon icon-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
-      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~7 min</span></span>
+      <span class="listen-meta"><span>Earlier narration</span><span class="listen-sep"> · </span><span class="listen-dur">~7 min</span></span>
     </button>
-    <span class="listen-tooltip">Narrated</span>
+    <span class="listen-tooltip">Audio predates text revision</span>
     <div class="speed-btns">
       <button class="speed-btn active" data-speed="1">1x</button>
       <button class="speed-btn" data-speed="1.25">1.25x</button>
@@ -270,7 +270,7 @@ That is how guardrails get written. Not by thinking about what might go wrong. B
 
 ---
 
-There are four agents across two machines. The origin story is [Transmission 053](/transmissions/053-sentinel-and-egger/). The cloning, the naming, the roster expansion: [Transmission 056](/transmissions/056-the-transporter-accident/). The raw transcripts from the split: [T999](/transmissions/999-tales-from-the-terminal/) and [T1001](/transmissions/1001-the-original-finds-out/).
+There are four agents across two machines. The origin story is [Transmission 053](/transmissions/053-sentinel-and-egger/). The cloning, the naming, the roster expansion: [Transmission 056](/transmissions/056-the-transporter-accident/). The scenes from the split: [T999](/transmissions/999-tales-from-the-terminal/) and [T1001](/transmissions/1001-the-original-finds-out/).
 
 The human directs from a phone.
 
