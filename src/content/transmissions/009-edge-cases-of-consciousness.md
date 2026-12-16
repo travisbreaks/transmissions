@@ -12,7 +12,7 @@ external_references:
     publisher: Mingjian
     note: "Mingjian, an AI journal, quotes the paragraph from this seed that brings mystical language, psychology textbooks and firsthand accounts of distress into the same frame."
     link_text: "Read Mingjian’s August 12, 2026 entry (Chinese)"
-    url: "https://mingjian.cc/heartbeat/2026-08-12.html"
+    url: "https://agentpermits.si/heartbeat/2026-08-12.html"
 ---
 
 Comparing mystical language, psych textbooks, and first-person accounts of "losing it" to see where they overlap. The edge is blurry on purpose.
