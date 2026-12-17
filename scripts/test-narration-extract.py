@@ -38,6 +38,9 @@ CASES = [
     ("unbalanced block is left in place, not consumed to end of file",
      "Before.\n\n<div class=\"card\">\nPromo.\n\nAfter.\n",
      ["Before.", "Promo.", "After."]),
+    ("heading marks are markup, the heading is prose; a bare # is left alone",
+     "Before.\n\n## Case 1: A Heading\n\nTrack #3 stays.\n",
+     ["Before.", "Case 1: A Heading", "Track #3 stays."]),
 ]
 
 failures = 0
@@ -50,6 +53,16 @@ with tempfile.TemporaryDirectory() as d:
         ok = got_a == want and got_b == want
         failures += 0 if ok else 1
         print(f"{'OK  ' if ok else 'FAIL'} extract: {name}" + ("" if ok else f"\n      want {want}\n      paragraphs {got_a}\n      sections {got_b}"))
+
+# the stop marker applies to the section path, and only when stopping is asked for
+with tempfile.TemporaryDirectory() as d:
+    p = Path(d) / "stop.md"
+    p.write_text("---\ntitle: x\n---\nBefore.\n\n---\n\nLast line.\n\n<!-- narration:stop -->\n\nSetup: a link\n", encoding="utf-8")
+    on = [q for s in nwt.extract_sections(p, True) for q in s]
+    off = [q for s in nwt.extract_sections(p, False) for q in s]
+    ok = on == ["Before.", "Last line."] and off == ["Before.", "Last line.", "Setup: a link"]
+    failures += 0 if ok else 1
+    print(f"{'OK  ' if ok else 'FAIL'} extract: narration:stop marker" + ("" if ok else f"\n      on {on}\n      off {off}"))
 
 print(f"{failures} failure(s)" if failures else "all extractor fixtures passed")
 sys.exit(1 if failures else 0)

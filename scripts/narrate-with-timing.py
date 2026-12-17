@@ -44,7 +44,7 @@ OUTPUT_FORMAT = "mp3_44100_128"
 CHUNK_CHAR_LIMIT = 3800             # size-based fallback chunking limit
 MIN_CHUNK_CHARS = 250               # v3: prompts under ~250 chars go inconsistent
 SEAM_GAP_S = 2.1                    # silence between body chunks (section seam; 0.35 too abrupt, 1.2/1.6 still tight; Boss-set 2026-07-21)
-EXTRACTOR_VERSION = 4               # 4 = furniture blocks removed by a nesting-aware scanner, indented closes tolerated (2026-09-10); 3 = column-0 HTML blocks (div/figure/aside) dropped whole (2026-09-07); 2 = blockquote markers + inline backticks stripped (2026-09-06); 1 = neither
+EXTRACTOR_VERSION = 5               # 5 = heading marks stripped, <!-- narration:stop --> honored (2026-12-16); 4 = furniture blocks removed by a nesting-aware scanner, indented closes tolerated (2026-09-10); 3 = column-0 HTML blocks (div/figure/aside) dropped whole (2026-09-07); 2 = blockquote markers + inline backticks stripped (2026-09-06); 1 = neither
 STITCH_CTX_CHARS = 1000             # previous_text/next_text context cap
 INTRO_GAP_S = 2.0                   # per the audio config: 2s intro/body + body/outro
 ENV_LOCAL = Path("/Users/travisbonnet/code/CODE/.env.local")
@@ -154,6 +154,8 @@ def extract_paragraphs(md_path: Path) -> list[str]:
         # markdown links [text](url) -> text ; emphasis markers dropped
         block = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", block)
         block = re.sub(r"([*_]{1,2})(\S(?:.*?\S)?)\1", r"\2", block)
+        # "## Heading" renders as Heading: the marks are markup, not prose
+        block = re.sub(r"^#{1,6}[ \t]+", "", block)
         # inline code `x` renders as x: the backticks are markup, not prose
         block = re.sub(r"`([^`]*)`", r"\1", block)
         # collapse internal newlines/whitespace the way HTML rendering does
@@ -185,6 +187,10 @@ def extract_sections(md_path: Path, stop_at_sources: bool) -> list[list[str]]:
     m = re.match(r"^---\n.*?\n---\n", text, re.S)
     if m:
         text = text[m.end():]
+    # An explicit <!-- narration:stop --> ends the narration like **Sources**
+    # does: link-only footers stay on the page and out of the voice.
+    if stop_at_sources:
+        text = re.split(r"<!--\s*narration:stop\s*-->", text, maxsplit=1)[0]
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     text = re.sub(r"<style.*?</style>", "", text, flags=re.S | re.I)
     text = re.sub(r"<script.*?</script>", "", text, flags=re.S | re.I)
@@ -213,6 +219,8 @@ def extract_sections(md_path: Path, stop_at_sources: bool) -> list[list[str]]:
             break
         block = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1", block)
         block = re.sub(r"([*_]{1,2})(\S(?:.*?\S)?)\1", r"\2", block)
+        # "## Heading" renders as Heading: the marks are markup, not prose
+        block = re.sub(r"^#{1,6}[ \t]+", "", block)
         # inline code `x` renders as x: the backticks are markup, not prose
         block = re.sub(r"`([^`]*)`", r"\1", block)
         block = re.sub(r"\s+", " ", block)
