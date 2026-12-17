@@ -41,6 +41,9 @@ CASES = [
     ("heading marks are markup, the heading is prose; a bare # is left alone",
      "Before.\n\n## Case 1: A Heading\n\nTrack #3 stays.\n",
      ["Before.", "Case 1: A Heading", "Track #3 stays."]),
+    ("one emphasized letter, then another emphasis, leaves no stray marks",
+     "The *p* in *particulars* and a **b** in **bold words**.\n",
+     ["The p in particulars and a b in bold words."]),
 ]
 
 failures = 0
