@@ -8,7 +8,7 @@ key_quote: "The agent did not fail because it was stupid. It failed because it w
 source_platform: "claude"
 id: 57
 form: essay
-note: "The text was corrected on November 17, 2026. The narration is an earlier version and has not been updated."
+note: "The text was corrected on November 17, 2026. The narration was recorded again on December 16, 2026 and reads the corrected text."
 corrected: "Correction, November 17, 2026: the documented CI iteration count is eight or more, and the public contribution contains case studies of two of these failure types, not all twelve. The description no longer promises commit hashes."
 source_notes:
   - text: "November 29, 2026. For Case 1, the project history records removal of the dashboard files from the repository on March 7, 2026. The first date of public exposure, its duration and whether anyone outside the project accessed the dashboard remain unknown."
@@ -55,14 +55,14 @@ external_references:
 ---
 
 <div class="listen-player">
-  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/057-when-agents-fail.mp3?v=1" preload="none"></audio>
+  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/057-when-agents-fail.mp3?v=2" preload="none"></audio>
   <div class="lp-head">
-    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play earlier narration, before the November 17 text corrections">
+    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
       <svg class="listen-icon icon-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
-      <span class="listen-meta"><span>Earlier narration</span><span class="listen-sep"> · </span><span class="listen-dur">~9 min</span></span>
+      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~11 min</span></span>
     </button>
-    <span class="listen-tooltip">Audio predates text corrections</span>
+    <span class="listen-tooltip">Narrated</span>
     <div class="speed-btns">
       <button class="speed-btn active" data-speed="1">1x</button>
       <button class="speed-btn" data-speed="1.25">1.25x</button>
