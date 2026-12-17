@@ -153,7 +153,7 @@ def extract_paragraphs(md_path: Path) -> list[str]:
             continue
         # markdown links [text](url) -> text ; emphasis markers dropped
         block = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", block)
-        block = re.sub(r"([*_]{1,2})(\S(?:.*?\S)?)\1", r"\2", block)
+        block = re.sub(r"([*_]{1,2})(\S(?:.*?\S)??)\1", r"\2", block)
         # "## Heading" renders as Heading: the marks are markup, not prose
         block = re.sub(r"^#{1,6}[ \t]+", "", block)
         # inline code `x` renders as x: the backticks are markup, not prose
@@ -218,7 +218,7 @@ def extract_sections(md_path: Path, stop_at_sources: bool) -> list[list[str]]:
             stopped = True
             break
         block = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1", block)
-        block = re.sub(r"([*_]{1,2})(\S(?:.*?\S)?)\1", r"\2", block)
+        block = re.sub(r"([*_]{1,2})(\S(?:.*?\S)??)\1", r"\2", block)
         # "## Heading" renders as Heading: the marks are markup, not prose
         block = re.sub(r"^#{1,6}[ \t]+", "", block)
         # inline code `x` renders as x: the backticks are markup, not prose
