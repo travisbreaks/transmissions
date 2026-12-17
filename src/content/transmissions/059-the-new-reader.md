@@ -8,19 +8,19 @@ key_quote: "The credibility halo of the destination is the point."
 source_platform: "claude"
 id: 59
 form: essay
-note: "The narration is an earlier version. The September 16 correction below was published on December 14, 2026."
+note: "The September 16 correction below was published on December 14, 2026. The narration was recorded again on December 16, 2026 and reads the corrected text."
 corrected: "Correction, September 16, 2026: this piece reported the redirects as a search-index injection campaign and said private data and external communication stayed clean. The incident log behind it records what was caught and where, never the transport boundary: whether a block arrived from the page, the search service, a fetch wrapper, or the harness itself was not captured, and one entry marks two path-scoped harness reminders as false positives. The campaign remains an interpretation of observed instruction-shaped blocks. One sentence about the trifecta now says so; the count stands as a count of observations, not a defense metric. Correction, December 14, 2026: this piece said every observation in the log was caught by a pre-briefed subagent. The log credits the first to a researcher working before any brief existed and the second to the author."
 ---
 
 <div class="listen-player">
-  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/059-the-new-reader.mp3?v=2" preload="none"></audio>
+  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/059-the-new-reader.mp3?v=3" preload="none"></audio>
   <div class="lp-head">
-    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play earlier narration, before the September 16 text correction">
+    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
       <svg class="listen-icon icon-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
-      <span class="listen-meta"><span>Earlier narration</span><span class="listen-sep"> · </span><span class="listen-dur">~17 min</span></span>
+      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~17 min</span></span>
     </button>
-    <span class="listen-tooltip">Audio predates text correction</span>
+    <span class="listen-tooltip">Narrated</span>
     <div class="speed-btns">
       <button class="speed-btn active" data-speed="1">1x</button>
       <button class="speed-btn" data-speed="1.25">1.25x</button>
