@@ -8,19 +8,19 @@ key_quote: "The question was never how to silence the signal. It was always how 
 source_platform: "claude"
 id: 55
 form: essay
-note: "The text was corrected on November 17, 2026. The narration is an earlier version and has not been updated. The September 17 correction below was published on December 14, 2026."
+note: "The text was corrected on November 17, 2026. The September 17 correction below was published on December 14, 2026. The narration was recorded again on December 16, 2026 and reads the corrected text."
 corrected: "Correction, September 17, 2026: this piece named predictive processing as the clinical term for the whole biopsychosocial account, said presence reduces pain without qualification, said contemporary research had confirmed a theological claim at the neurological level, and defined craving as a misdirected pain signal. Those claims are now scoped to what the cited work supports. The argument is unchanged. Correction, November 17, 2026: the sentence stating that presence reduces pain now reads: Support can reduce it."
 ---
 
 <div class="listen-player">
-  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/055-pain-as-signal.mp3" preload="none"></audio>
+  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/055-pain-as-signal.mp3?v=2" preload="none"></audio>
   <div class="lp-head">
-    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play earlier narration, before the November 17 text correction">
+    <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
       <svg class="listen-icon icon-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
-      <span class="listen-meta"><span>Earlier narration</span><span class="listen-sep"> · </span><span class="listen-dur">~9 min</span></span>
+      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~9 min</span></span>
     </button>
-    <span class="listen-tooltip">Audio predates text correction</span>
+    <span class="listen-tooltip">Narrated</span>
     <div class="speed-btns">
       <button class="speed-btn active" data-speed="1">1x</button>
       <button class="speed-btn" data-speed="1.25">1.25x</button>
