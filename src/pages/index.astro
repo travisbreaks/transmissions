@@ -125,6 +125,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
           confidence={t.data.confidence}
           tags={t.data.tags}
           keyQuote={t.data.key_quote}
+          description={isAnnounced ? undefined : t.data.description}
           form={t.data.form}
           readMinutes={readMinutes(t.body ?? '')}
           narrated={(t.body ?? '').includes('class="listen-player"')}
@@ -221,6 +222,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
       const matchesSearch = !query
         || title.includes(query)
         || summary.includes(query)
+        || (card.dataset.extra || '').includes(query)
         || cardTags.some(t => t.includes(query))
 
       // Tag match (all active tags must be present)
