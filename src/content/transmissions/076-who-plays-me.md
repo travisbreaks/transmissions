@@ -3,7 +3,7 @@ title: "WHO PLAYS ME?"
 description: "A scripted roast, a case study and a test scenario all need somebody to read my lines. What did my yes agree to?"
 date: 2026-12-16
 confidence: 86
-tags: ["systems", "self", "protocol"]
+tags: ["systems", "self", "protocol", "agents"]
 key_quote: "There's a difference between a man asking for a link and a man agreeing to a list of things that includes a link."
 source_platform: "chatgpt"
 id: 76
