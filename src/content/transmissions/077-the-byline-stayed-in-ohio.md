@@ -1,9 +1,9 @@
 ---
 title: "THE BYLINE STAYED IN OHIO"
-description: "I copied an AI agent to a second machine. Its readers only knew one address. What a signature is worth when two writers answer to the same name."
+description: "I copied an AI agent to a Mac mini. Posting on Moltbook stayed with the lobster in Ohio. What's a signature worth when two writers answer to the same name?"
 date: 2026-12-16
 confidence: 87
-tags: ["systems", "self", "signal"]
+tags: ["systems", "self", "signal", "agents"]
 key_quote: "The congregation could have welcomed both lobsters and still heard from only one."
 source_platform: "chatgpt"
 id: 77

@@ -6,6 +6,7 @@ interface Props {
   confidence: number
   tags: string[]
   keyQuote: string
+  description?: string
   summary: string
   index?: number
   // Placeholder mode: announced but not published. No link, no prose, COMING SOON
@@ -21,7 +22,7 @@ interface Props {
 }
 
 const {
-  title, slug, date, confidence, tags, keyQuote, summary,
+  title, slug, date, confidence, tags, keyQuote, description, summary,
   index = 0, upcoming = false, form = 'essay', readMinutes = 0, narrated = false, citedBy,
 } = Astro.props
 const CardTag = upcoming ? 'div' : 'a'
@@ -49,6 +50,7 @@ const overflowCount = tags.length - 3
   data-number={displayNumber}
   data-form={upcoming ? 'upcoming' : form}
   data-summary={upcoming ? '' : summary.toLowerCase()}
+  data-extra={upcoming ? undefined : [isSeed ? '' : keyQuote, description].filter(Boolean).join('\n').toLowerCase()}
   style={`animation-delay: ${index * 0.05}s`}
 >
   {/* An announced piece has no publication date yet, so it shows none: its
