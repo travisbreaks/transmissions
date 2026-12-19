@@ -3,7 +3,6 @@ interface Props {
   title: string
   slug: string
   date: Date
-  confidence: number
   tags: string[]
   keyQuote: string
   description?: string
@@ -13,8 +12,8 @@ interface Props {
   // in place of the key quote. See `upcoming()` in src/lib/published.ts.
   upcoming?: boolean
   // Declared in frontmatter. A 'seed' is a premise in the queue: it carries its
-  // abstract in place of the key quote and a dim SEED badge where an essay
-  // carries its confidence, so the written pieces hold the eye.
+  // abstract in place of the key quote and a dim SEED badge, so the written
+  // pieces hold the eye.
   form?: 'essay' | 'seed'
   readMinutes?: number
   narrated?: boolean
@@ -22,7 +21,7 @@ interface Props {
 }
 
 const {
-  title, slug, date, confidence, tags, keyQuote, description, summary,
+  title, slug, date, tags, keyQuote, description, summary,
   index = 0, upcoming = false, form = 'essay', readMinutes = 0, narrated = false, citedBy,
 } = Astro.props
 const CardTag = upcoming ? 'div' : 'a'
@@ -62,9 +61,7 @@ const overflowCount = tags.length - 3
         {!isSeed && readMinutes > 0 && <span class="card-read"> · {readMinutes} MIN</span>}
         {!isSeed && narrated && <span class="card-narrated"> · NARRATED</span>}
       </span>
-      {isSeed
-        ? <span class="card-badge-seed font-code">SEED</span>
-        : <span class="card-confidence font-code">{confidence}%</span>}
+      {isSeed && <span class="card-badge-seed font-code">SEED</span>}
     </div>
   )}
 
@@ -160,15 +157,7 @@ const overflowCount = tags.length - 3
     color: var(--cyan);
   }
 
-  .card-confidence {
-    font-size: 0.6rem;
-    color: var(--gold);
-    letter-spacing: 0.05em;
-    padding: 2px 6px;
-    border: 1px solid var(--gold-dim);
-  }
-
-  /* Same slot as the confidence badge, deliberately quieter. */
+  /* Right-hand slot of the card header, deliberately quiet. */
   .card-badge-seed {
     font-size: 0.6rem;
     color: var(--text-muted);

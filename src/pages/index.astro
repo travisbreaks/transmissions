@@ -102,7 +102,6 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
             <option value="date-desc">NEWEST</option>
             <option value="date-asc">OLDEST</option>
             <option value="title-asc">TITLE A-Z</option>
-            <option value="confidence-desc">CONFIDENCE</option>
           </select>
         </div>
       </div>
@@ -122,7 +121,6 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
           title={t.data.title}
           slug={t.slug}
           date={t.data.date}
-          confidence={t.data.confidence}
           tags={t.data.tags}
           keyQuote={t.data.key_quote}
           description={isAnnounced ? undefined : t.data.description}
@@ -269,11 +267,6 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
               || cardNumber(a) - cardNumber(b)
           case 'title-asc':
             return (a.dataset.title || '').localeCompare(b.dataset.title || '')
-          case 'confidence-desc': {
-            const confA = parseInt(a.querySelector('.card-confidence')?.textContent || '0')
-            const confB = parseInt(b.querySelector('.card-confidence')?.textContent || '0')
-            return confB - confA
-          }
           default:
             return 0
         }
