@@ -36,7 +36,7 @@
     var slug = path.split('/').pop();
     if (!slug) return;
 
-    var words = [], spans = [], idx = -1, userScrolledAt = 0;
+    var words = [], spans = [], idx = -1, done = 0, userScrolledAt = 0, scheduled = false;
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     ['wheel', 'touchstart'].forEach(function (ev) {
@@ -189,8 +189,13 @@
       }
       spans = groups;
 
-      audio.addEventListener('seeked', function () { repaint(indexAt(audio.currentTime)); });
-      requestAnimationFrame(tick);
+      audio.addEventListener('play', schedule);
+      audio.addEventListener('playing', schedule);
+      audio.addEventListener('seeked', schedule);
+      audio.addEventListener('pause', rest);
+      audio.addEventListener('ended', rest);
+      audio.addEventListener('error', rest);
+      schedule(); // playback can start before the timing response arrives
     }
 
     function indexAt(t) {
@@ -202,34 +207,39 @@
       return cur;
     }
 
-    function repaint(cur) {
-      for (var i = 0; i < spans.length; i++) {
-        var g = spans[i];
-        for (var j = 0; j < g.length; j++) {
-          g[j].classList.remove('ra-active');
-          if (i < cur) g[j].classList.add('ra-done');
-          else g[j].classList.remove('ra-done');
-        }
-      }
-      if (cur >= 0 && cur < spans.length) {
-        var gc = spans[cur];
-        for (var k = 0; k < gc.length; k++) gc[k].classList.add('ra-active');
-      }
-      idx = cur;
+    function rest() {
+      content.classList.remove('ra-dim');
+      if (idx >= 0) spans[idx].forEach(function (span) { span.classList.remove('ra-active'); });
+      idx = -1;
+    }
+
+    function schedule() {
+      if (scheduled || audio.paused || audio.ended || audio.error) return;
+      scheduled = true;
+      requestAnimationFrame(tick);
     }
 
     function tick() {
-      // Keep the dim/highlight layer in sync with playback state, regardless of
-      // whether the play event fired before init attached (long-fetch race).
-      if (words.length) {
-        if (!audio.paused) content.classList.add('ra-dim');
-        else content.classList.remove('ra-dim');
+      scheduled = false;
+      if (audio.paused || audio.ended || audio.error) { rest(); return; }
+      var t = audio.currentTime;
+      var last = indexAt(t);
+      var cur = last >= 0 && t < words[last].e ? last : -1;
+      var completed = cur >= 0 ? cur : last + 1;
+      // Touch only words crossed since the previous frame, including seeks.
+      while (done < completed) {
+        spans[done++].forEach(function (span) { span.classList.add('ra-done'); });
       }
-      if (!audio.paused && words.length) {
-        var cur = indexAt(audio.currentTime);
-        if (cur !== idx) {
-          repaint(cur);
-          if (cur >= 0 && spans[cur].length && !reduced && Date.now() - userScrolledAt > 4000) {
+      while (done > completed) {
+        spans[--done].forEach(function (span) { span.classList.remove('ra-done'); });
+      }
+      if (cur !== idx) {
+        if (idx >= 0) spans[idx].forEach(function (span) { span.classList.remove('ra-active'); });
+        idx = cur;
+        if (cur >= 0) {
+          content.classList.add('ra-dim');
+          spans[cur].forEach(function (span) { span.classList.add('ra-active'); });
+          if (spans[cur].length && !reduced && Date.now() - userScrolledAt > 4000) {
             var rect = spans[cur][0].getBoundingClientRect();
             if (rect.top < 90 || rect.bottom > window.innerHeight - 90) {
               spans[cur][0].scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -237,7 +247,10 @@
           }
         }
       }
-      requestAnimationFrame(tick);
+      // Do not leave the final word lit through the sign-off or the page
+      // dimmed while the title plays. Keep short gaps between words steady.
+      if (last < 0 || done === words.length) content.classList.remove('ra-dim');
+      schedule();
     }
   })();
 </script>
