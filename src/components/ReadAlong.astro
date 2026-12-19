@@ -60,9 +60,34 @@
       function norm(s) {
         return s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...');
       }
+      // The position lookup assumes strictly ordered clock intervals.
+      // Check every entry before touching the page, even if all words match.
+      if (!Array.isArray(words) || !words.every(function (entry, i) {
+        return entry && typeof entry.w === 'string' && entry.w.trim().length &&
+          Number.isFinite(entry.s) && Number.isFinite(entry.e) &&
+          entry.s >= 0 && entry.s < entry.e && (!i || words[i - 1].e <= entry.s);
+      })) {
+        console.warn('ReadAlong: invalid word timing, highlighting disabled.');
+        return;
+      }
       var ntarget = words.map(function (w) { return norm(w.w); });
       var groups = ntarget.map(function () { return []; });
-      var wi = 0, consumed = 0, ok = true, done = false;
+      var wi = 0, consumed = 0, ok = true;
+
+      // A marker can be silent. When it is spoken, require the ordinal
+      // the reader sees. Do not swallow a number that belongs to the text.
+      function ordinal(item) {
+        var list = item.parentNode;
+        var items = Array.prototype.filter.call(list.children || list.childNodes, function (e) { return e.tagName === 'LI'; });
+        var step = list.hasAttribute && list.hasAttribute('reversed') ? -1 : 1;
+        var value = list.hasAttribute && list.hasAttribute('start') ? list.start : step < 0 ? items.length : 1;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].hasAttribute && items[i].hasAttribute('value')) value = items[i].value;
+          if (items[i] === item) return value + '.';
+          value += step;
+        }
+        return '';
+      }
 
       // Two phases. Phase 1 builds every replacement fragment DETACHED and
       // validates the whole mapping; phase 2 commits them only if the map is
@@ -70,57 +95,87 @@
       // (a partial commit used to drop the rest of a text node: the first
       // paragraph of 072's quoted verdict vanished on the live page, 2026-09-06).
       var pending = [];
-      // Headings and list items are read aloud too. Each outermost block is
-      // walked once: a paragraph inside a list item belongs to the item.
-      var BLOCKS = 'p, h2, h3, h4, h5, h6, li';
-      var ps = content.querySelectorAll(BLOCKS);
-      for (var pi = 0; pi < ps.length && ok; pi++) {
-        var p = ps[pi];
-        if (p.closest('.listen-player')) continue;
-        if (p.parentNode && p.parentNode.closest && p.parentNode.closest(BLOCKS)) continue;
-        // The browser draws an ordered list's number and the narration speaks
-        // it: map the spoken "1." to the item without wrapping any page text.
+      // Collect in document order. A narration stop applies across wrappers,
+      // lists, rules and headings, even when the timing file runs too long.
+      // A block boundary can end a word. An inline element boundary cannot.
+      var blocks = [], stopped = false;
+      function sourceLabel(p) {
+        for (var i = 0; i < p.childNodes.length; i++) {
+          var first = p.childNodes[i];
+          if (first.nodeType === 3 && !first.textContent.trim()) continue;
+          return first.tagName === 'STRONG' && first.textContent === 'Sources';
+        }
+        return false;
+      }
+      function collect(el, block) {
+        for (var j = 0; ok && !stopped && j < el.childNodes.length; j++) {
+          var child = el.childNodes[j];
+          if (child.nodeType === 8) {
+            stopped = child.textContent.trim() === 'narration:stop';
+          } else if (child.nodeType === 3) {
+            if (block && child.textContent) block.nodes.push(child);
+          } else if (child.nodeType === 1 && !child.matches('.listen-player, script, style')) {
+            if (child.tagName === 'P' && sourceLabel(child)) { stopped = true; break; }
+            if (child.tagName === 'LI' && block) { ok = false; break; }
+            var boundary = child.matches('p, h1, h2, h3, h4, h5, h6, li, br');
+            if (!block && boundary) {
+              var entry = { element: child, nodes: [] };
+              blocks.push(entry);
+              collect(child, entry);
+            } else {
+              if (block && boundary) block.nodes.push(null);
+              collect(child, block);
+              if (block && boundary) block.nodes.push(null);
+            }
+          }
+        }
+      }
+      collect(content, null);
+      for (var pi = 0; pi < blocks.length && ok; pi++) {
+        var p = blocks[pi].element;
+        var nodes = blocks[pi].nodes;
         if (p.tagName === 'LI' && p.parentNode && p.parentNode.tagName === 'OL' &&
-            !done && consumed === 0 && wi < ntarget.length && /^\d+\.$/.test(ntarget[wi])) { wi++; }
-        var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
-        var nodes = [], n;
-        while ((n = walker.nextNode())) nodes.push(n);
+            !consumed && wi < ntarget.length && /^-?\d+\.$/.test(ntarget[wi]) &&
+            ntarget[wi] === ordinal(p)) {
+          var first = p.textContent.trim().split(/\s+/, 1)[0];
+          if (ntarget[wi] !== first || ntarget[wi + 1] === first) wi++;
+        }
+        if (consumed) { ok = false; break; }
         var afterSpace = true; // the block starts at a word boundary
         for (var ni = 0; ni < nodes.length && ok; ni++) {
           var node = nodes[ni];
-          if (!node.textContent) continue;
+          if (!node) {
+            if (consumed) { ok = false; break; }
+            afterSpace = true;
+            continue;
+          }
+          if (!afterSpace && !consumed && !/^\s/.test(node.textContent)) { ok = false; break; }
           var atBoundary = afterSpace;
           afterSpace = /\s$/.test(node.textContent);
-          // Inline code the narration did not say (a tag name such as
-          // <system-reminder>) stays on the page unwrapped. Only a whole code
-          // span at a word boundary is skipped; anything else is a desync.
-          var inCode = !!(node.parentNode && node.parentNode.closest && node.parentNode.closest('code'));
-          var wrappedHere = 0, skipNode = false;
+          // The extractor strips HTML tags. 059 shows this one twice in code.
+          // Never silently drop ordinary inline text such as a path.
+          if (atBoundary && !consumed && node.parentNode.tagName === 'CODE' &&
+              node.parentNode.childNodes.length === 1 && node.textContent === '<system-reminder>' &&
+              (!nodes[ni + 1] || /^\s/.test(nodes[ni + 1].textContent)) &&
+              ntarget[wi] !== node.textContent) continue;
           var parts = node.textContent.split(/(\s+)/);
           var frag = document.createDocumentFragment();
           for (var k = 0; k < parts.length && ok; k++) {
             var part = parts[k];
             if (!part) continue;
+            if (consumed && /^\s+$/.test(part)) { ok = false; break; }
             if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
-            // Sidecar exhausted mid-page (narration stops before e.g. a Sources
-            // block): leave the remaining text unwrapped and keep the sync that
-            // is already mapped, instead of failing the whole feature.
-            if (done || wi >= ntarget.length) { done = true; frag.appendChild(document.createTextNode(part)); continue; }
             var np = norm(part);
-            if (np !== ntarget[wi].substr(consumed, np.length)) {
-              if (inCode && atBoundary && wrappedHere === 0 && consumed === 0) { skipNode = true; break; }
-              ok = false; break;
-            }
+            if (wi >= ntarget.length || np !== ntarget[wi].substr(consumed, np.length)) { ok = false; break; }
             var s = document.createElement('span');
             s.className = 'ra-w';
             s.textContent = part;
             frag.appendChild(s);
             groups[wi].push(s);
-            wrappedHere++;
             consumed += np.length;
             if (consumed >= ntarget[wi].length) { wi++; consumed = 0; }
           }
-          if (ok && !skipNode) pending.push({ node: node, frag: frag });
+          if (ok) pending.push({ node: node, frag: frag });
         }
       }
 
