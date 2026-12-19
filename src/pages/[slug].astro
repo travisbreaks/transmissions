@@ -92,8 +92,6 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
         <time datetime={isoDate}>{formattedDate}</time>
         <span class="meta-sep">&middot;</span>
         <span>{hasTerminalPlayer ? 'interactive terminal' : `${readTime} min read`}</span>
-        <span class="meta-sep">&middot;</span>
-        <span class="confidence">{entry.data.confidence}% confidence</span>
       </div>
 
       <h1 class="transmission-title font-display">{entry.data.title}</h1>
@@ -234,10 +232,6 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
 
   .meta-sep {
     color: var(--text-muted);
-  }
-
-  .confidence {
-    color: var(--gold);
   }
 
   .transmission-title {

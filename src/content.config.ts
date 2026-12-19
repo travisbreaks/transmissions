@@ -6,7 +6,9 @@ const transmissions = defineCollection({
     title: z.string(),
     description: z.string().optional(),
     date: z.coerce.date(),
-    confidence: z.number().min(0).max(100),
+    // Legacy field, no longer displayed (Boss, 2026-12-19): most values were set
+    // to rise over time rather than measured. Kept so existing files still parse.
+    confidence: z.number().min(0).max(100).optional(),
     tags: z.array(z.string()),
     key_quote: z.string(),
     source_platform: z.string().default('chatgpt'),
