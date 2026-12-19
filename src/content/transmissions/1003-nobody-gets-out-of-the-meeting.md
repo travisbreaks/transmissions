@@ -408,7 +408,10 @@ The exchange acquired a cast.
   function unlockAudio() {
     const warmUp = (el) => {
       el.src = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRBqpAAAAAAD/+1DEAAAFeANX9AAACM2JKv8xgAIAAA0gAAABAcIAKgiMeAFCAGP/5cEIQgAYEQMf/ygIAgCAIfu/9QEP/KAgCAJ/8oCAIeD4Pg+8HwfB8HwfB8AAAB8HwfB9/4AAAAAAf/7UMQFgAAADSAAAAAAAANIAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7UMRDAAAADSAAAAAAAAA0gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
-      el.play().then(() => { el.pause(); el.currentTime = 0; }).catch(() => {});
+      const warming = el.src;
+      el.play().then(() => {
+        if (el.src === warming) { el.pause(); el.currentTime = 0; }
+      }).catch(() => {});
     };
     warmUp(mainAudioEl);
     warmUp(asideAudioEl);
@@ -513,17 +516,11 @@ The exchange acquired a cast.
     { speaker: "narrator", cue: "rr5-074", text: "The following is the answer we came up with.", delay: 2000, audioFile: "1003-074-narrator.mp3", audioDuration: 2.44, ct: [125,178,232,285,341,397,453,509,565,621,677,733,789,845,898,952,1005,1025,1045,1065,1085,1142,1199,1256,1314,1371,1428,1485,1538,1592,1645,1693,1741,1789,1837,1885,1938,1992,2045,2109,2173,2237,2301,2365] },
   ];
 
-  const DEFAULT_CHAR_SPEED = 32;
-  const LINE_PAUSE = 200;
-  const POST_MSG_PAUSE = 400;
-
   let paused = false;
   let scrollPaused = false;
   let finished = false;
   let fastForward = false;
   let audioEnabled = false;
-  let currentAudio = null;
-  let asideAudio = null;
 
   const body = document.getElementById('term-body');
   const pauseBtn = document.getElementById('term-pause-btn');
@@ -535,25 +532,12 @@ The exchange acquired a cast.
   const speakerOn = muteBtn.querySelector('.tctl-speaker-on');
   const muteLabel = document.getElementById('term-mute-label');
 
-  const FF_CHAR_SPEED = 2;
-  const FF_LINE_PAUSE = 8;
-
-  function fadeOutAudio(audio, duration) {
-    if (!audio || audio.paused) return;
-    const steps = 20;
-    const stepTime = duration / steps;
-    const volStep = audio.volume / steps;
-    let step = 0;
-    const fade = setInterval(() => {
-      step++;
-      audio.volume = Math.max(0, audio.volume - volStep);
-      if (step >= steps) {
-        clearInterval(fade);
-        audio.pause();
-        audio.volume = 1;
-      }
-    }, stepTime);
-  }
+  const clipUrl = filename => AUDIO_BASE + '/' + filename + '?v=1';
+  const playback = createTransmissionPlayback({
+    main: mainAudioEl, aside: asideAudioEl, clipUrl,
+    enabled: () => audioEnabled && !audioPending,
+    fast: () => fastForward, scroll: scrollToBottom
+  });
 
   const termReplay = document.getElementById('term-replay');
   const liveStatus = termReplay.querySelector('.term-status');
@@ -562,8 +546,11 @@ The exchange acquired a cast.
     if (finished || !body.dataset.started || fastForward) return;
     fastForward = true;
     setAudioState(false, false);
-    if (currentAudio) { fadeOutAudio(currentAudio, 500); currentAudio = null; }
-    if (asideAudio) { fadeOutAudio(asideAudio, 500); asideAudio = null; }
+    body.classList.remove('term-paused');
+    pauseBtn.style.display = 'none';
+    muteBtn.style.display = 'none';
+    playback.stop(true);
+    playback.setPaused(false);
     paused = false;
     scrollPaused = false;
   });
@@ -591,10 +578,10 @@ The exchange acquired a cast.
   }
 
   function toggleAudio() {
+    if (fastForward || finished) return;
     if (audioEnabled) {
       setAudioState(false, false);
-      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-      if (asideAudio) { asideAudio.pause(); asideAudio = null; }
+      playback.stop();
     } else if (body.dataset.started) {
       unlockAudio();
       audioEnabled = true;
@@ -609,33 +596,12 @@ The exchange acquired a cast.
   });
 
   function preloadAudio(filename) {
-    if (!filename) return;
+    if (!audioEnabled || !filename) return;
     const link = document.createElement('link');
     link.rel = 'prefetch';
-    link.href = AUDIO_BASE + '/' + filename + '?v=1';
+    link.href = clipUrl(filename);
     link.as = 'fetch';
     document.head.appendChild(link);
-  }
-
-  function playClip(filename, useAside) {
-    if (fastForward || !audioEnabled || !filename) {
-      console.warn('[playClip] SKIPPED:', filename, { fastForward, audioEnabled, filename });
-      return null;
-    }
-    const el = useAside ? asideAudioEl : mainAudioEl;
-    el.pause();
-    el.currentTime = 0;
-    el.src = AUDIO_BASE + '/' + filename + '?v=1';
-    el.load();
-    el._playFailed = false;
-    console.log('[playClip] PLAYING:', filename, useAside ? '(aside)' : '(main)');
-    el.play().then(() => {
-      console.log('[playClip] STARTED:', filename, {vol: el.volume, muted: el.muted, dur: el.duration, ready: el.readyState, paused: el.paused});
-    }).catch(err => { el._playFailed = true; console.error('[playClip] PLAY FAILED:', filename, err); });
-    el.addEventListener('error', () => {
-      console.error('[playClip] MEDIA ERROR:', filename, el.error);
-    }, { once: true });
-    return el;
   }
 
   const SCROLL_THRESHOLD = 30;
@@ -646,7 +612,7 @@ The exchange acquired a cast.
   }
 
   body.addEventListener('scroll', function() {
-    if (!body.dataset.started || finished) return;
+    if (!body.dataset.started || finished || fastForward) return;
     if (!userScrolling) {
       userScrolling = true;
       requestAnimationFrame(() => { userScrolling = false; });
@@ -660,8 +626,7 @@ The exchange acquired a cast.
         playIcon.style.display = 'none';
         pauseLabel.textContent = 'PAUSE';
         body.classList.remove('term-paused');
-        if (currentAudio && currentAudio.paused) currentAudio.play().catch(() => {});
-        if (asideAudio && asideAudio.paused) asideAudio.play().catch(() => {});
+        playback.setPaused(false);
       }
     } else {
       if (!scrollPaused && !paused) {
@@ -671,8 +636,7 @@ The exchange acquired a cast.
         playIcon.style.display = 'block';
         pauseLabel.textContent = 'PLAY';
         body.classList.add('term-paused');
-        if (currentAudio && !currentAudio.paused) currentAudio.pause();
-        if (asideAudio && !asideAudio.paused) asideAudio.pause();
+        playback.setPaused(true);
       }
     }
   }, { passive: true });
@@ -682,30 +646,6 @@ The exchange acquired a cast.
   body.addEventListener('pointerdown', function(e) {
     if (e.target === body || body.contains(e.target)) userScrolling = true;
   }, { passive: true });
-
-  function sleep(ms) {
-    if (fastForward) return new Promise(resolve => setTimeout(resolve, Math.min(ms, 30)));
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
-  async function waitWhilePaused() {
-    if (fastForward) return;
-    while (paused) await new Promise(r => setTimeout(r, 100));
-  }
-
-  // Pause-aware wait (rr5): time spent paused does not count, so holds, the thinking beat and the space
-  // between lines follow the scene state instead of the wall clock.
-  async function sleepP(ms) {
-    if (fastForward) { await sleep(ms); return; }
-    let left = ms;
-    while (left > 0) {
-      await waitWhilePaused();
-      if (fastForward) return;
-      const step = Math.min(50, left);
-      await new Promise(r => setTimeout(r, step));
-      if (!paused) left -= step;
-    }
-  }
 
   function scrollToBottom() {
     if (scrollPaused) return;
@@ -734,7 +674,7 @@ The exchange acquired a cast.
   async function typeMessage(speaker, text, preDelay, msg) {
     const isContinuation = (speaker !== 'system' && speaker === prevSpeaker);
     prevSpeaker = speaker;
-    await waitWhilePaused();
+    await playback.ready();
 
     if (audioPending) {
       setAudioState(true, false);
@@ -742,14 +682,6 @@ The exchange acquired a cast.
 
     const meta = SPEAKER_META[speaker] || { display: speaker.toUpperCase(), model: '', css: speaker };
     const cssClass = meta.css || speaker;
-
-    let charSpeed = DEFAULT_CHAR_SPEED;
-    if (audioEnabled && msg.audioFile && msg.audioDuration && text.length > 0) {
-      const newlineCount = text.split('\n').length - 1;
-      const totalLinePause = newlineCount * LINE_PAUSE;
-      const typingTimeMs = (msg.audioDuration * 1000) - totalLinePause;
-      charSpeed = Math.max(8, Math.round(typingTimeMs / text.length));
-    }
 
     if (msg.think) {
       // A silent, visible thinking beat (Riker, 2026-10-04): the speaker's label and three pulsing dots for
@@ -762,11 +694,11 @@ The exchange acquired a cast.
         '</div><div class="term-thinking deliberate"></div>';
       body.appendChild(thinkBlock);
       scrollToBottom();
-      await sleepP(msg.think.ms);
+      await playback.wait(msg.think.ms);
       body.removeChild(thinkBlock);
     } else if (isContinuation) {
       // Same speaker continuing: short pause, no thinking indicator
-      if (preDelay) await sleepP(Math.min(preDelay, 600));
+      if (preDelay) await playback.wait(Math.min(preDelay, 600));
     } else if (preDelay && preDelay > 400) {
       const thinkBlock = document.createElement('div');
       thinkBlock.className = 'term-msg';
@@ -776,13 +708,13 @@ The exchange acquired a cast.
         '</div><div class="term-thinking"></div>';
       body.appendChild(thinkBlock);
       scrollToBottom();
-      await sleepP(preDelay);
+      await playback.wait(preDelay);
       body.removeChild(thinkBlock);
     } else if (preDelay) {
-      await sleepP(preDelay);
+      await playback.wait(preDelay);
     }
 
-    await waitWhilePaused();
+    await playback.ready();
 
     const msgEl = document.createElement('div');
     msgEl.className = 'term-msg' + (isContinuation ? ' continuation' : '');
@@ -816,167 +748,7 @@ The exchange acquired a cast.
     body.appendChild(msgEl);
     scrollToBottom();
 
-    // --- Aside split: boot visuals type during aside, then spoken text syncs to main clip ---
-    if (msg.asideAudio && msg.asideSplit) {
-      const splitIdx = text.indexOf(msg.asideSplit);
-      const bootText = splitIdx > 0 ? text.slice(0, splitIdx) : text;
-      const spokenText = splitIdx > 0 ? text.slice(splitIdx) : '';
-
-      const bootLines = bootText.split('\n').length - 1;
-      const bootLinePause = bootLines * LINE_PAUSE;
-      const bootTypingMs = ((msg.asideDuration || 16) * 1000) - bootLinePause;
-      const bootCharSpeed = Math.max(8, Math.round(bootTypingMs / bootText.length));
-
-      asideAudio = playClip(msg.asideAudio, true);
-      let asideEnded = false;
-      if (asideAudio) {
-        asideAudio.addEventListener('ended', () => { asideEnded = true; asideAudio = null; }, { once: true });
-      } else { asideEnded = true; }
-
-      let textNode = document.createTextNode('');
-      line.insertBefore(textNode, cursor);
-      const bootChars = bootText.split('');
-      for (let i = 0; i < bootChars.length; i++) {
-        await waitWhilePaused();
-        const ch = bootChars[i];
-        if (ch === '\n') {
-          line.removeChild(cursor);
-          line.appendChild(document.createElement('br'));
-          textNode = document.createTextNode('');
-          line.appendChild(textNode);
-          line.appendChild(cursor);
-          await sleep(fastForward ? FF_LINE_PAUSE : LINE_PAUSE);
-        } else {
-          textNode.textContent += ch;
-          await sleep(fastForward ? FF_CHAR_SPEED : bootCharSpeed);
-        }
-        scrollToBottom();
-      }
-
-      if (!asideEnded && !fastForward) {
-        const thinkDots = document.createElement('div');
-        thinkDots.className = 'term-thinking';
-        body.appendChild(thinkDots);
-        scrollToBottom();
-        while (!asideEnded && !finished && !fastForward) {
-          await waitWhilePaused();
-          await sleep(100);
-        }
-        if (thinkDots.parentNode) thinkDots.parentNode.removeChild(thinkDots);
-      }
-
-      if (!fastForward) { await sleep(1200); await waitWhilePaused(); }
-
-      currentAudio = playClip(msg.audioFile);
-      const spokenLines = spokenText.split('\n').length - 1;
-      const spokenLinePause = spokenLines * LINE_PAUSE;
-      const spokenTypingMs = (msg.audioDuration * 1000) - spokenLinePause;
-      const spokenCharSpeed = fastForward ? FF_CHAR_SPEED : Math.max(8, Math.round(spokenTypingMs / spokenText.length));
-
-      const spokenChars = spokenText.split('');
-      for (let i = 0; i < spokenChars.length; i++) {
-        await waitWhilePaused();
-        const ch = spokenChars[i];
-        if (ch === '\n') {
-          line.removeChild(cursor);
-          line.appendChild(document.createElement('br'));
-          textNode = document.createTextNode('');
-          line.appendChild(textNode);
-          line.appendChild(cursor);
-          await sleep(fastForward ? FF_LINE_PAUSE : LINE_PAUSE);
-        } else {
-          textNode.textContent += ch;
-          await sleep(spokenCharSpeed);
-        }
-        scrollToBottom();
-      }
-
-      if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
-
-      if (!fastForward && currentAudio && !currentAudio.ended && !currentAudio.paused) {
-        await new Promise(resolve => {
-          currentAudio.addEventListener('ended', resolve, { once: true });
-          setTimeout(resolve, (msg.audioDuration || 30) * 1000 + 2000);
-        });
-      }
-      currentAudio = null;
-
-    } else {
-    // --- Standard path (no aside split) ---
-    currentAudio = playClip(msg.audioFile);
-
-    const chars = text.split('');
-    let textNode = document.createTextNode('');
-    line.insertBefore(textNode, cursor);
-    const put = (ch) => {
-      if (ch === '\n') {
-        line.removeChild(cursor);
-        line.appendChild(document.createElement('br'));
-        textNode = document.createTextNode('');
-        line.appendChild(textNode);
-        line.appendChild(cursor);
-      } else {
-        textNode.textContent += ch;
-      }
-    };
-    const hasMap = !!(msg.ct && msg.ct.length === chars.length);
-    const holdAt = {};
-    (msg.holds || []).forEach(h => { holdAt[h[0]] = h[1]; });
-    let i = 0;
-
-    if (currentAudio && hasMap) {
-      // ONE CLOCK (rr5, Riker 2026-10-04): the voice is the clock. msg.ct[i] is the time, in the processed clip,
-      // at which character i is spoken; internal holds are part of the clip, so a held beat holds the text,
-      // and a pause freezes both because the clock is the media element itself.
-      const clip = currentAudio;
-      let lastT = -1, lastMove = performance.now();
-      while (i < chars.length && !fastForward && audioEnabled && !clip.ended) {
-        await waitWhilePaused();
-        if (clip.error || clip._playFailed) break;
-        const t = clip.currentTime * 1000;
-        if (t !== lastT) { lastT = t; lastMove = performance.now(); }
-        else if (!paused && performance.now() - lastMove > 5000) {
-          console.error('[clock] clip stalled; finishing this line on the fallback cadence:', msg.audioFile);
-          break;
-        }
-        while (i < chars.length && msg.ct[i] <= t) put(chars[i++]);
-        scrollToBottom();
-        await new Promise(r => setTimeout(r, 16));
-      }
-    }
-
-    // Whatever the clock did not print: read-only mode, fast-forward, a muted, failed or stalled clip, or a
-    // cue with no character map. Read-only keeps the 32 ms cadence and the 200 ms line break, and the
-    // marked holds still fall at the same phrase boundaries.
-    const flush = !!(currentAudio && currentAudio.ended);
-    const cadence = flush ? 4 : ((currentAudio && !hasMap) ? charSpeed : DEFAULT_CHAR_SPEED);
-    for (; i < chars.length; i++) {
-      await waitWhilePaused();
-      const ch = chars[i];
-      if (!fastForward && !flush && holdAt[i]) await sleepP(holdAt[i]);
-      put(ch);
-      if (fastForward) await sleep(ch === '\n' ? FF_LINE_PAUSE : FF_CHAR_SPEED);
-      else await sleep((ch === '\n' && !flush) ? LINE_PAUSE : cadence);
-      scrollToBottom();
-    }
-
-    if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
-
-    // Completion ownership (Riker, 2026-09-28): the old wait skipped a paused clip and let a wall-clock
-    // timeout pass for `ended`. Wait for the clip itself; hold the reference through pause; a failed
-    // clip logs and moves on instead of stalling the scene.
-    const finishingClip = currentAudio;
-    while (!fastForward && audioEnabled && finishingClip && !finishingClip.ended) {
-      if (finishingClip.error || finishingClip._playFailed) { console.error('[playClip] gave up on', msg.audioFile); break; }
-      await waitWhilePaused();
-      await sleep(40);
-    }
-    currentAudio = null;
-    } // end else (standard path)
-
-    // An extra hold lands only after BOTH the clip and the text are complete, on top of the ordinary space.
-    if (msg.holdAfter && !fastForward) await sleepP(msg.holdAfter);
-    await sleepP(POST_MSG_PAUSE);
+    await playback.print(msg, line, cursor);
   }
 
   function preloadInitialAudio() {
@@ -1024,7 +796,7 @@ The exchange acquired a cast.
       // below bypasses typeMessage and therefore all audio (verified in T1001),
       // so routing Sentinel through it would silently drop its clips.
       if (msg.speaker === 'system') {
-        await sleep(msg.delay || 500);
+        await playback.wait(msg.delay || 500);
         addSystemMsg(msg.text);
         prevSpeaker = 'system';
       } else {
@@ -1052,12 +824,13 @@ The exchange acquired a cast.
     controls.appendChild(replayBtn);
 
     // Reveal Moltbook post after a beat
-    await sleep(800);
+    await playback.wait(800);
+    if (!finished) return;
     showMoltbookEmbed();
 
     // Email capture after Moltbook
-    await sleep(1200);
-    showEmailCapture();
+    await playback.wait(1200);
+    if (finished) showEmailCapture();
   }
 
   function typeOverlayText(el, text, speed) {
@@ -1105,10 +878,7 @@ The exchange acquired a cast.
     overlay.classList.remove('term-overlay-out');
     overlay.style.display = '';
 
-    const narrateBtn = overlay.querySelector('.term-overlay-narrate');
-    const readBtn = overlay.querySelector('.term-overlay-read');
-    narrateBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(true); }, { once: true });
-    readBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(false); }, { once: true });
+    wireGate(overlay);
 
     const protoText = overlay.querySelector('.term-overlay-proto-text');
     protoText.textContent = '';
@@ -1116,11 +886,13 @@ The exchange acquired a cast.
   }
 
   function dismissOverlay(withNarration) {
+    if (body.dataset.started) return;
     const overlay = document.getElementById('term-overlay');
     if (!overlay) return;
 
     if (withNarration) unlockAudio();
     setAudioState(withNarration, false);
+    if (withNarration) preloadInitialAudio();
 
     overlay.classList.add('term-overlay-out');
     setTimeout(() => {
@@ -1146,8 +918,9 @@ The exchange acquired a cast.
     paused = false;
     scrollPaused = false;
     fastForward = false;
-    currentAudio = null;
-    asideAudio = null;
+    playback.stop();
+    playback.setPaused(false);
+    prevSpeaker = '';
     delete body.dataset.started;
 
     pauseBtn.style.display = '';
@@ -1177,16 +950,14 @@ The exchange acquired a cast.
   const pauseLabel = document.getElementById('term-pause-label');
 
   function togglePause() {
-    if (finished) return;
+    if (finished || fastForward || !body.dataset.started) return;
     paused = !paused;
     if (!paused) {
       scrollPaused = false;
-      body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
-      if (currentAudio && currentAudio.paused) currentAudio.play().catch(() => {});
-      if (asideAudio && asideAudio.paused) asideAudio.play().catch(() => {});
+      body.scrollTop = body.scrollHeight;
+      playback.setPaused(false);
     } else {
-      if (currentAudio && !currentAudio.paused) currentAudio.pause();
-      if (asideAudio && !asideAudio.paused) asideAudio.pause();
+      playback.setPaused(true);
     }
     pauseIcon.style.display = paused ? 'none' : 'block';
     playIcon.style.display = paused ? 'block' : 'none';
@@ -1201,14 +972,12 @@ The exchange acquired a cast.
     togglePause();
   });
 
-  preloadInitialAudio();
-
   const overlay = document.getElementById('term-overlay');
-  const gateOnBtn = overlay.querySelector('.term-overlay-narrate');
-  const gateOffBtn = overlay.querySelector('.term-overlay-read');
-
-  gateOnBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(true); }, { once: true });
-  gateOffBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(false); }, { once: true });
+  function wireGate(gate) {
+    gate.querySelector('.term-overlay-narrate').onclick = (e) => { e.stopPropagation(); dismissOverlay(true); };
+    gate.querySelector('.term-overlay-read').onclick = (e) => { e.stopPropagation(); dismissOverlay(false); };
+  }
+  wireGate(overlay);
 
   const protoText = document.getElementById('term-overlay-proto-text');
   setTimeout(() => typeOverlayText(protoText, '// NOBODY GETS OUT OF THE MEETING'), 500);
