@@ -70,16 +70,32 @@
       // (a partial commit used to drop the rest of a text node: the first
       // paragraph of 072's quoted verdict vanished on the live page, 2026-09-06).
       var pending = [];
-      var ps = content.querySelectorAll('p');
+      // Headings and list items are read aloud too. Each outermost block is
+      // walked once: a paragraph inside a list item belongs to the item.
+      var BLOCKS = 'p, h2, h3, h4, h5, h6, li';
+      var ps = content.querySelectorAll(BLOCKS);
       for (var pi = 0; pi < ps.length && ok; pi++) {
         var p = ps[pi];
         if (p.closest('.listen-player')) continue;
+        if (p.parentNode && p.parentNode.closest && p.parentNode.closest(BLOCKS)) continue;
+        // The browser draws an ordered list's number and the narration speaks
+        // it: map the spoken "1." to the item without wrapping any page text.
+        if (p.tagName === 'LI' && p.parentNode && p.parentNode.tagName === 'OL' &&
+            !done && consumed === 0 && wi < ntarget.length && /^\d+\.$/.test(ntarget[wi])) { wi++; }
         var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
         var nodes = [], n;
         while ((n = walker.nextNode())) nodes.push(n);
+        var afterSpace = true; // the block starts at a word boundary
         for (var ni = 0; ni < nodes.length && ok; ni++) {
           var node = nodes[ni];
           if (!node.textContent) continue;
+          var atBoundary = afterSpace;
+          afterSpace = /\s$/.test(node.textContent);
+          // Inline code the narration did not say (a tag name such as
+          // <system-reminder>) stays on the page unwrapped. Only a whole code
+          // span at a word boundary is skipped; anything else is a desync.
+          var inCode = !!(node.parentNode && node.parentNode.closest && node.parentNode.closest('code'));
+          var wrappedHere = 0, skipNode = false;
           var parts = node.textContent.split(/(\s+)/);
           var frag = document.createDocumentFragment();
           for (var k = 0; k < parts.length && ok; k++) {
@@ -91,16 +107,20 @@
             // is already mapped, instead of failing the whole feature.
             if (done || wi >= ntarget.length) { done = true; frag.appendChild(document.createTextNode(part)); continue; }
             var np = norm(part);
-            if (np !== ntarget[wi].substr(consumed, np.length)) { ok = false; break; }
+            if (np !== ntarget[wi].substr(consumed, np.length)) {
+              if (inCode && atBoundary && wrappedHere === 0 && consumed === 0) { skipNode = true; break; }
+              ok = false; break;
+            }
             var s = document.createElement('span');
             s.className = 'ra-w';
             s.textContent = part;
             frag.appendChild(s);
             groups[wi].push(s);
+            wrappedHere++;
             consumed += np.length;
             if (consumed >= ntarget[wi].length) { wi++; consumed = 0; }
           }
-          if (ok) pending.push({ node: node, frag: frag });
+          if (ok && !skipNode) pending.push({ node: node, frag: frag });
         }
       }
 

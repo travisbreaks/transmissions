@@ -65,15 +65,18 @@ class DElement extends DNode {
   }
   get textContent() { return this.childNodes.map((c) => c.textContent).join('') }
   set textContent(t) { const tn = new DText(t); tn.parentNode = this; this.childNodes = [tn] }
+  // Selector support is what ReadAlong uses: ".class", "tag", and comma lists of either.
+  matches(sel) {
+    return sel.split(',').map((s) => s.trim()).some((s) => (s[0] === '.' ? this.hasClass(s.slice(1)) : this.tagName === s.toUpperCase()))
+  }
   closest(sel) {
-    const cls = sel.replace(/^\./, '')
     let e = this
-    while (e && e instanceof DElement) { if (e.hasClass(cls)) return e; e = e.parentNode }
+    while (e && e instanceof DElement) { if (e.matches(sel)) return e; e = e.parentNode }
     return null
   }
   querySelectorAll(sel) {
-    const tag = sel.toUpperCase(); const out = []
-    ;(function walk(e) { for (const c of e.childNodes) { if (c instanceof DElement) { if (c.tagName === tag) out.push(c); walk(c) } } })(this)
+    const out = []
+    ;(function walk(e) { for (const c of e.childNodes) { if (c instanceof DElement) { if (c.matches(sel)) out.push(c); walk(c) } } })(this)
     return out
   }
   getBoundingClientRect() { return { top: 100, bottom: 120 } }
@@ -155,7 +158,7 @@ function contentFromBuiltPage(html) {
 
 // ---------- run one case ----------
 async function runCase(label, contentEl, sidecarWords, expectAccept) {
-  const ps = contentEl.querySelectorAll('p').filter((p) => !p.closest('.listen-player'))
+  const ps = contentEl.querySelectorAll('p, h2, h3, h4, h5, h6, li').filter((p) => !p.closest('.listen-player'))
   const before = ps.map((p) => p.textContent)
   const audio = { paused: true, currentTime: 0, addEventListener() {} }
   const document = makeDocument(contentEl, audio)
@@ -192,6 +195,15 @@ await check('exhausted-tail', parseHtml('<div class="content"><p>First paragraph
 const bq = '<div class="content"><p>Verdict, inside baseball and all:</p><blockquote><p>Round 2 banked to canon.</p><p>The bonus is the finding.</p></blockquote><p>After the quote.</p></div>'
 await check('blockquote-with-stray-markers', parseHtml(bq).childNodes[0], toWords('Verdict, inside baseball and all: > Round 2 banked to canon. > > The bonus is the finding. After the quote.'), false)
 await check('blockquote-clean', parseHtml(bq).childNodes[0], toWords('Verdict, inside baseball and all: Round 2 banked to canon. The bonus is the finding. After the quote.'), true)
+// headings, ordered lists and inline code (057 and 059, 2026-12-18)
+const hl = '<div class="content"><p>Intro line.</p><h2 id="x">The Taxonomy</h2><ol>\n<li><strong>Data Exposure</strong>: public URLs</li>\n<li><p>Loose item</p></li>\n</ol><p>After.</p></div>'
+await check('heading-and-spoken-list-numbers', parseHtml(hl).childNodes[0], toWords('Intro line. The Taxonomy 1. Data Exposure: public URLs 2. Loose item After.'), true)
+await check('list-numbers-not-spoken', parseHtml(hl).childNodes[0], toWords('Intro line. The Taxonomy Data Exposure: public URLs Loose item After.'), true)
+await check('heading-missing-from-narration', parseHtml(hl).childNodes[0], toWords('Intro line. 1. Data Exposure: public URLs 2. Loose item After.'), false)
+const cd = '<div class="content"><p>Caught a <code>&#x3C;system-reminder></code> block in <code>memory/log.md</code> today.</p></div>'
+await check('code-span-not-spoken', parseHtml(cd).childNodes[0], toWords('Caught a block in memory/log.md today.'), true)
+await check('code-span-spoken', parseHtml(cd).childNodes[0], toWords('Caught a system-reminder block in memory/log.md today.'), false)
+await check('code-inside-a-word-is-not-skipped', parseHtml('<div class="content"><p>Run pre<code>flight</code> now.</p></div>').childNodes[0], toWords('Run pre now.'), false)
 
 // live pages: every built page with a local sidecar
 const dist = path.join(ROOT, 'dist')
