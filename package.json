@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "check:playback": "node scripts/readalong-check.mjs && node scripts/terminal-playback-check.mjs && node scripts/narration-playback-check.mjs && python3 -I -B scripts/test-narration-safety.py",
     "preview": "astro preview",
     "split": "node scripts/split-to-markdown.mjs"
   },
