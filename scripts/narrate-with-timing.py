@@ -17,8 +17,8 @@ Contract with src/components/ReadAlong.astro (the consumer):
   - any mismatch degrades silently to the plain player (word-count gate)
 
 Credit discipline: every TTS chunk is cached in --work-dir keyed by a hash of
-its text + voice settings. Re-runs reuse cached chunks; a mid-run failure never
-re-bills completed chunks.
+its text and voice settings. Reuse complete pairs. Verify any ambiguous or
+interrupted request in account history before authorizing a subsequent run.
 
 Usage:
   python3 scripts/narrate-with-timing.py \
@@ -45,7 +45,7 @@ CHUNK_CHAR_LIMIT = 3800             # size-based fallback chunking limit
 MIN_CHUNK_CHARS = 250               # v3: prompts under ~250 chars go inconsistent
 SEAM_GAP_S = 2.1                    # silence between body chunks (section seam; 0.35 too abrupt, 1.2/1.6 still tight; Boss-set 2026-07-21)
 EXTRACTOR_VERSION = 5               # 5 = heading marks stripped, <!-- narration:stop --> honored (2026-12-16); 4 = furniture blocks removed by a nesting-aware scanner, indented closes tolerated (2026-09-10); 3 = column-0 HTML blocks (div/figure/aside) dropped whole (2026-09-07); 2 = blockquote markers + inline backticks stripped (2026-09-06); 1 = neither
-STITCH_CTX_CHARS = 1000             # previous_text/next_text context cap
+QUOTA_RESERVE = 25_000             # shared-account reserve, in characters
 INTRO_GAP_S = 2.0                   # per the audio config: 2s intro/body + body/outro
 ENV_LOCAL = Path("/Users/travisbonnet/code/CODE/.env.local")
 
@@ -262,24 +262,30 @@ def quota(key: str, label: str) -> dict | None:
     try:
         import datetime
         r = requests.get("https://api.elevenlabs.io/v1/user/subscription",
-                         headers={"xi-api-key": key}, timeout=30)
+                         headers={"xi-api-key": key}, timeout=30, allow_redirects=False)
+        if r.status_code != 200:
+            raise ValueError("quota HTTP error")
         d = r.json()
-        used, limit = d.get("character_count", 0), d.get("character_limit", 0)
+        used, limit = d["character_count"], d["character_limit"]
+        if type(used) is not int or type(limit) is not int or used < 0 or limit <= 0:
+            raise ValueError("invalid quota")
         reset = d.get("next_character_count_reset_unix")
+        import time
+        if type(reset) is not int or reset <= time.time():
+            raise ValueError("unknown or expired cycle")
         reset_s = datetime.datetime.fromtimestamp(reset).strftime("%Y-%m-%d %H:%M") if reset else "unknown"
         print(f"quota {label}: {d.get('tier')} tier, {used:,} of {limit:,} chars used, "
               f"{limit - used:,} remaining, resets {reset_s}")
         return d
-    except Exception as e:  # quota is informational; never block a run on it
-        print(f"quota {label}: unavailable ({e})")
+    except Exception as e:
+        print(f"quota {label}: unavailable ({type(e).__name__})")
         return None
 
 
 def cache_key(text: str) -> str:
     """Cache identity of one chunk: its text + voice/model/settings/format.
-    The stitching context (previous_text/next_text) is deliberately NOT part of
-    the key: eleven_v3 rejects stitching (the script falls back without it), and
-    keying on neighbours made a one-section edit re-bill three sections.
+    The narrator uses the existing tagless, context-free v3 request.
+    Keep identity independent of neighbouring sections.
     scripts/rebuild-narration-cache.py writes cache entries under this key from
     a shipped mp3 + sidecar, so old narrations can be edited one section at a time."""
     return hashlib.sha256(
@@ -287,33 +293,27 @@ def cache_key(text: str) -> str:
     ).hexdigest()[:16]
 
 
-def tts(text: str, key: str, work: Path, tag: str, want_alignment: bool,
-        prev_text: str = "", next_text: str = ""):
-    """TTS one chunk with caching + request stitching. Returns (mp3_path, alignment_or_None).
-    previous_text/next_text carry prosody across chunk seams; if the model
-    rejects them (one doc says v3 may not support stitching), retry without."""
+def tts(text: str, key: str, work: Path, tag: str, want_alignment: bool, *, plan, attempted):
+    """Read the cache or try a preflighted chunk exactly once in this run."""
     h = cache_key(text)
     mp3 = work / f"{tag}-{h}.mp3"
     alj = work / f"{tag}-{h}.alignment.json"
     if mp3.exists() and (alj.exists() or not want_alignment):
         print(f"  [cache] {tag} ({len(text)} chars)")
         return mp3, (json.loads(alj.read_text()) if want_alignment else None)
+    # A preflighted hit can vanish. Never send its text or expand the quote.
+    if key == "cache-only" or (tag, text) not in plan or tag in attempted:
+        sys.exit(f"{tag}: unplanned or repeated request refused")
+    if want_alignment and (mp3.exists() or alj.exists()):
+        sys.exit(f"{tag}: incomplete cached pair, inspect before replacing")
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_ID}/with-timestamps?output_format={OUTPUT_FORMAT}"
     body = {"text": text, "model_id": MODEL_ID, "voice_settings": VOICE_SETTINGS}
-    if prev_text:
-        body["previous_text"] = prev_text[-STITCH_CTX_CHARS:]
-    if next_text:
-        body["next_text"] = next_text[:STITCH_CTX_CHARS]
+    # One direct v3 request. A failed or redirected POST may already have cost credits.
+    attempted[tag] = len(text)
     r = requests.post(url, headers={"xi-api-key": key, "content-type": "application/json"},
-                      json=body, timeout=600)
-    if r.status_code != 200 and (prev_text or next_text):
-        print(f"  [stitch] {tag}: HTTP {r.status_code} with stitching, retrying without")
-        body.pop("previous_text", None)
-        body.pop("next_text", None)
-        r = requests.post(url, headers={"xi-api-key": key, "content-type": "application/json"},
-                          json=body, timeout=600)
+                      json=body, timeout=600, allow_redirects=False)
     if r.status_code != 200:
-        sys.exit(f"TTS failed for {tag}: HTTP {r.status_code}: {r.text[:300]}")
+        sys.exit(f"TTS failed for {tag}: HTTP {r.status_code}")
     data = r.json()
     mp3.write_bytes(base64.b64decode(data["audio_base64"]))
     align = data.get("alignment")
@@ -405,7 +405,11 @@ def main():
     ap.add_argument("--cache-only", action="store_true",
                     help="preflight: fail before any credential lookup or network call if any chunk is "
                          "not already cached; otherwise assemble from cache at zero spend")
+    ap.add_argument("--reserve", type=int, default=QUOTA_RESERVE,
+                    help="characters reserved for other projects (change only on the writer's word)")
     args = ap.parse_args()
+    if args.reserve < 0:
+        ap.error("--reserve must be nonnegative")
 
     work = Path(args.work_dir); work.mkdir(parents=True, exist_ok=True)
     out_dir = Path(args.out_dir); out_dir.mkdir(parents=True, exist_ok=True)
@@ -425,22 +429,47 @@ def main():
     outro_text = (f"Thus concludes our transmission on {args.title}. This has been a "
                   f"narration brought to you by travisbreaks.org. Hope you have enjoyed it.")
 
-    # what this run would bill, computed before any key or network access
+    # Freeze the quote before looking up any credentials. A lone body file
+    # can be a paid take. Do not automatically replace it.
     missing = [("intro", intro_text)] if not (work / f"intro-{cache_key(intro_text)}.mp3").exists() else []
-    missing += [(f"body{i}", c) for i, c in enumerate(chunks)
-                if not ((work / f"body{i}-{cache_key(c)}.mp3").exists() and (work / f"body{i}-{cache_key(c)}.alignment.json").exists())]
+    for i, ch in enumerate(chunks):
+        name = f"body{i}-{cache_key(ch)}"
+        audio = (work / f"{name}.mp3").exists()
+        timing = (work / f"{name}.alignment.json").exists()
+        if audio != timing:
+            sys.exit(f"body{i}: incomplete cached pair, inspect before replacing")
+        if not audio:
+            missing.append((f"body{i}", ch))
+        else:
+            # Inspect every cached body before paying for any other section.
+            try:
+                a = json.loads((work / f"{name}.alignment.json").read_text())
+                if ((work / f"{name}.mp3").stat().st_size == 0
+                        or "".join(a["characters"]) != ch
+                        or any(len(a[k]) != len(a["characters"]) for k in
+                               ("character_start_times_seconds", "character_end_times_seconds"))):
+                    raise ValueError
+            except (OSError, ValueError, KeyError, TypeError):
+                sys.exit(f"body{i}: damaged cached pair, inspect before replacing")
     missing += [("outro", outro_text)] if not (work / f"outro-{cache_key(outro_text)}.mp3").exists() else []
-    print(f"to bill: {len(missing)} chunk(s), {sum(len(t) for _, t in missing)} chars"
+    for tag, content in (("intro", intro_text), ("outro", outro_text)):
+        path = work / f"{tag}-{cache_key(content)}.mp3"
+        if path.exists() and not path.stat().st_size:
+            sys.exit(f"{tag}: empty cached file, inspect before replacing")
+    plan = frozenset(missing)
+    need = sum(len(t) for _, t in missing)
+    print(f"estimated: {len(missing)} chunk(s), {need} chars"
           + (": " + ", ".join(tag for tag, _ in missing) if missing else " (all cached)"))
     if args.cache_only and missing:
         sys.exit("--cache-only: cache is incomplete; refusing to call TTS")
-    key = "cache-only" if args.cache_only else api_key()
+    key = api_key() if missing else "cache-only"
     q0 = quota(key, "before")
-    if q0 and missing:
-        need = sum(len(t) for _, t in missing)
-        left = q0.get("character_limit", 0) - q0.get("character_count", 0)
-        if need > left:
-            sys.exit(f"this run needs about {need:,} chars but only {left:,} remain this period; refusing")
+    if missing:
+        if q0 is None:
+            sys.exit("no verified quota, refusing TTS")
+        left = q0["character_limit"] - q0["character_count"]
+        if need > left - args.reserve:
+            sys.exit(f"estimated {need:,} chars, {left:,} left with {args.reserve:,} reserved, refusing")
 
     ledger = Path(__file__).resolve().parent.parent / "narration-ledger.jsonl"
 
@@ -451,31 +480,75 @@ def main():
             f.write(json.dumps(entry) + "\n")
 
     def usage_change(q_after) -> int | None:
-        return (q_after.get("character_count", 0) - q0.get("character_count", 0)) if (q0 and q_after) else None
+        if not q_after or not q0:
+            return None
+        if q_after.get("next_character_count_reset_unix") != q0.get("next_character_count_reset_unix"):
+            return None
+        delta = q_after["character_count"] - q0["character_count"]
+        return delta if delta >= 0 else None
+
+    attempted = {}
+
+    def fetch(text, tag, aligned=False):
+        import time
+        if (tag, text) in plan and time.time() >= q0["next_character_count_reset_unix"]:
+            sys.exit("quota period changed, refusing the remaining requests")
+        return tts(text, key, work, tag, aligned, plan=plan, attempted=attempted)
+
+    def counts():
+        return {"chunks_planned": len(plan), "chars_planned": need, "reserve": args.reserve,
+                "attempted_tags": list(attempted), "chunks_requested": len(attempted),
+                "chars_requested": sum(attempted.values())}
 
     try:
-        intro_mp3, _ = tts(intro_text, key, work, "intro", want_alignment=False)
+        intro_mp3, _ = fetch(intro_text, "intro")
         chunk_files, chunk_aligns = [], []
         for i, ch in enumerate(chunks):
-            prev_ctx = chunks[i - 1] if i > 0 else intro_text
-            next_ctx = chunks[i + 1] if i < len(chunks) - 1 else outro_text
-            f, al = tts(ch, key, work, f"body{i}", want_alignment=True,
-                        prev_text=prev_ctx, next_text=next_ctx)
-            chunk_files.append(f); chunk_aligns.append(al)
-        outro_mp3, _ = tts(outro_text, key, work, "outro", want_alignment=False)
-    except (Exception, KeyboardInterrupt) as e:
-        # A run that spent on TTS and then failed must still reach the ledger
-        # (Riker, 2026-09-08): record what was requested and what the account
-        # shows, then re-raise. Completed chunks stay cached for the retry.
-        if missing:
+            f, al = fetch(ch, f"body{i}", True)
+            chunk_files.append(f)
+            chunk_aligns.append(al)
+        outro_mp3, _ = fetch(outro_text, "outro")
+        words, total = assemble(args, work, out_dir, paras, chunks, intro_mp3, chunk_files, chunk_aligns, outro_mp3)
+    except (Exception, KeyboardInterrupt, SystemExit) as e:
+        if attempted:
             qf = quota(key, "after (failed run)")
-            ledger_append({"kind": "failed-run", "error": repr(e)[:200],
-                           "chunks_requested": len(missing), "chars_requested": sum(len(t) for _, t in missing),
+            ledger_append({"kind": "failed-run", "error": type(e).__name__, **counts(),
+                           "account_counter_provisional": True,
                            "account_usage_change": usage_change(qf),
-                           "quota_after": None if not qf else {"used": qf.get("character_count"), "limit": qf.get("character_limit"),
+                           "quota_after": None if not qf else {"used": qf["character_count"], "limit": qf["character_limit"],
                                                                "resets_unix": qf.get("next_character_count_reset_unix")}})
         raise
 
+    if not attempted:
+        print("ledger: no TTS requests")
+        return
+    q1 = quota(key, "after")
+    delta = usage_change(q1)
+    if delta == 0:
+        # the subscription counter can lag the TTS calls by seconds (2026-09-10:
+        # a 620-char run read +0 immediately and +620 a minute later)
+        import time as _t
+        _t.sleep(8)
+        q1 = quota(key, "after (re-read)")
+        delta = usage_change(q1)
+    if delta is not None:
+        # An interval measurement of the account, not necessarily this run's
+        # charge: anything else using the key in the window lands in it too.
+        print(f"observed account usage change over this run: {delta:,} chars "
+              f"(attempted {sum(attempted.values()):,})")
+    # Per-transmission usage ledger (Boss-mandated 2026-09-07): one JSON line per
+    # run, so spend per piece is on the record and future runs can be predicted.
+    # "chars_requested" counts attempts. "chars_billed_account_delta" is the
+    # observed account usage change over the run (kept separate on purpose).
+    ledger_append({"kind": "run", **counts(), "account_counter_provisional": True,
+                   "chars_billed_account_delta": delta, "body_chars": body_chars, "words": len(words),
+                   "minutes": round(total / 60, 1),
+                   "quota_after": None if not q1 else {"used": q1.get("character_count"), "limit": q1.get("character_limit"),
+                                                       "resets_unix": q1.get("next_character_count_reset_unix")}})
+    print(f"ledger: appended to {ledger.name}")
+
+
+def assemble(args, work, out_dir, paras, chunks, intro_mp3, chunk_files, chunk_aligns, outro_mp3):
     # absolute word times: intro + 2s, then each chunk offset by prior durations + seams
     words, offset = [], duration(intro_mp3) + INTRO_GAP_S
     for i, (ch, f, al) in enumerate(zip(chunks, chunk_files, chunk_aligns)):
@@ -513,35 +586,7 @@ def main():
 
     total = duration(final_mp3)
     print(f"done: {final_mp3} ({total/60:.1f} min), {sidecar} ({len(words)} words)")
-    q1 = quota(key, "after")
-    delta = usage_change(q1)
-    if missing and delta == 0:
-        # the subscription counter can lag the TTS calls by seconds (2026-09-10:
-        # a 620-char run read +0 immediately and +620 a minute later)
-        import time as _t
-        _t.sleep(8)
-        q1 = quota(key, "after (re-read)")
-        delta = usage_change(q1)
-    if delta is not None:
-        # An interval measurement of the account, not necessarily this run's
-        # charge: anything else using the key in the window lands in it too.
-        print(f"observed account usage change over this run: {delta:,} chars "
-              f"(requested {sum(len(t) for _, t in missing):,})")
-    # Per-transmission usage ledger (Boss-mandated 2026-09-07): one JSON line per
-    # run, so spend per piece is on the record and future runs can be predicted.
-    # "chars_requested" is this run's ask; "chars_billed_account_delta" is the
-    # observed account usage change over the run (kept separate on purpose).
-    # A --cache-only replay touches no account and is not a run: no ledger line.
-    if args.cache_only:
-        print("ledger: not appended (--cache-only replay, nothing requested from the account)")
-        return
-    ledger_append({"kind": "run",
-                   "chunks_billed": len(missing), "chars_requested": sum(len(t) for _, t in missing),
-                   "chars_billed_account_delta": delta, "body_chars": body_chars, "words": len(words),
-                   "minutes": round(total / 60, 1),
-                   "quota_after": None if not q1 else {"used": q1.get("character_count"), "limit": q1.get("character_limit"),
-                                                       "resets_unix": q1.get("next_character_count_reset_unix")}})
-    print(f"ledger: appended to {ledger.name}")
+    return words, total
 
 
 if __name__ == "__main__":
