@@ -327,7 +327,10 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   function unlockAudio() {
     const warmUp = (el) => {
       el.src = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRBqpAAAAAAD/+1DEAAAFeANX9AAACM2JKv8xgAIAAA0gAAABAcIAKgiMeAFCAGP/5cEIQgAYEQMf/ygIAgCAIfu/9QEP/KAgCAJ/8oCAIeD4Pg+8HwfB8HwfB8AAAB8HwfB9/4AAAAAAf/7UMQFgAAADSAAAAAAAANIAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7UMRDAAAADSAAAAAAAAA0gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
-      el.play().then(() => { el.pause(); el.currentTime = 0; }).catch(() => {});
+      const warming = el.src;
+      el.play().then(() => {
+        if (el.src === warming) { el.pause(); el.currentTime = 0; }
+      }).catch(() => {});
     };
     warmUp(mainAudioEl);
     warmUp(asideAudioEl);
@@ -443,17 +446,11 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     { speaker: "system", text: "session a7f3c2d1... idle" },
   ];
 
-  const DEFAULT_CHAR_SPEED = 32;
-  const LINE_PAUSE = 200;
-  const POST_MSG_PAUSE = 400;
-
   let paused = false;
   let scrollPaused = false;
   let finished = false;
   let fastForward = false;
   let audioEnabled = false;
-  let currentAudio = null;
-  let asideAudio = null;
 
   const body = document.getElementById('term-body');
   const pauseBtn = document.getElementById('term-pause-btn');
@@ -465,26 +462,12 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   const speakerOn = muteBtn.querySelector('.tctl-speaker-on');
   const muteLabel = document.getElementById('term-mute-label');
 
-  // --- Fast-forward: click LIVE indicator to skip to end ---
-  const FF_CHAR_SPEED = 2; // ms per char in FF mode: fast but visible
-  const FF_LINE_PAUSE = 8; // ms per newline in FF mode
-
-  function fadeOutAudio(audio, duration) {
-    if (!audio || audio.paused) return;
-    const steps = 20;
-    const stepTime = duration / steps;
-    const volStep = audio.volume / steps;
-    let step = 0;
-    const fade = setInterval(() => {
-      step++;
-      audio.volume = Math.max(0, audio.volume - volStep);
-      if (step >= steps) {
-        clearInterval(fade);
-        audio.pause();
-        audio.volume = 1;
-      }
-    }, stepTime);
-  }
+  const clipUrl = filename => AUDIO_BASE + '/' + filename;
+  const playback = createTransmissionPlayback({
+    main: mainAudioEl, aside: asideAudioEl, clipUrl,
+    enabled: () => audioEnabled && !audioPending,
+    fast: () => fastForward, scroll: scrollToBottom
+  });
 
   const liveStatus = document.querySelector('.term-status');
   liveStatus.addEventListener('click', (e) => {
@@ -493,8 +476,11 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     fastForward = true;
     // Fade out audio over 500ms
     setAudioState(false, false);
-    if (currentAudio) { fadeOutAudio(currentAudio, 500); currentAudio = null; }
-    if (asideAudio) { fadeOutAudio(asideAudio, 500); asideAudio = null; }
+    body.classList.remove('term-paused');
+    pauseBtn.style.display = 'none';
+    muteBtn.style.display = 'none';
+    playback.stop(true);
+    playback.setPaused(false);
     // Unpause if paused
     paused = false;
     scrollPaused = false;
@@ -524,11 +510,11 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   }
 
   function toggleAudio() {
+    if (fastForward || finished) return;
     if (audioEnabled) {
       // Turning OFF: stop immediately
       setAudioState(false, false);
-      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-      if (asideAudio) { asideAudio.pause(); asideAudio = null; }
+      playback.stop();
     } else if (body.dataset.started) {
       // Turning ON mid-play: unlock audio on this gesture, show pending state
       unlockAudio();
@@ -546,27 +532,14 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
 
   // Preload next audio clip
   function preloadAudio(filename) {
-    if (!filename) return;
+    if (!audioEnabled || !filename) return;
     const link = document.createElement('link');
     link.rel = 'prefetch';
-    link.href = AUDIO_BASE + '/' + filename;
+    link.href = clipUrl(filename);
     link.as = 'fetch';
     document.head.appendChild(link);
   }
 
-  // Play an audio clip using a persistent element (main or aside)
-  // iOS Safari only allows play() on elements that were .play()'d during a user gesture.
-  // We reuse the same elements and swap src to stay within that permission.
-  function playClip(filename, useAside) {
-    if (fastForward || !audioEnabled || !filename) return null;
-    const el = useAside ? asideAudioEl : mainAudioEl;
-    el.src = AUDIO_BASE + '/' + filename;
-    el.load(); // required on iOS when changing src
-    el.play().catch(() => {});
-    return el;
-  }
-
-  // --- Scroll-aware pause ---
   const SCROLL_THRESHOLD = 30;
   let userScrolling = false;
 
@@ -575,7 +548,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   }
 
   body.addEventListener('scroll', function() {
-    if (!body.dataset.started || finished) return;
+    if (!body.dataset.started || finished || fastForward) return;
     if (!userScrolling) {
       userScrolling = true;
       requestAnimationFrame(() => { userScrolling = false; });
@@ -590,8 +563,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
         pauseLabel.textContent = 'PAUSE';
         body.classList.remove('term-paused');
         // Resume audio on unpause
-        if (currentAudio && currentAudio.paused) currentAudio.play().catch(() => {});
-        if (asideAudio && asideAudio.paused) asideAudio.play().catch(() => {});
+        playback.setPaused(false);
       }
     } else {
       if (!scrollPaused && !paused) {
@@ -602,8 +574,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
         pauseLabel.textContent = 'PLAY';
         body.classList.add('term-paused');
         // Pause audio
-        if (currentAudio && !currentAudio.paused) currentAudio.pause();
-        if (asideAudio && !asideAudio.paused) asideAudio.pause();
+        playback.setPaused(true);
       }
     }
   }, { passive: true });
@@ -613,16 +584,6 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   body.addEventListener('pointerdown', function(e) {
     if (e.target === body || body.contains(e.target)) userScrolling = true;
   }, { passive: true });
-
-  function sleep(ms) {
-    if (fastForward) return new Promise(resolve => setTimeout(resolve, Math.min(ms, 30)));
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
-  async function waitWhilePaused() {
-    if (fastForward) return;
-    while (paused) await new Promise(r => setTimeout(r, 100));
-  }
 
   function scrollToBottom() {
     if (scrollPaused) return;
@@ -647,7 +608,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   }
 
   async function typeMessage(speaker, text, preDelay, msg) {
-    await waitWhilePaused();
+    await playback.ready();
 
     // Clear pending state: narration activates at this message
     if (audioPending) {
@@ -656,15 +617,6 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
 
     const meta = SPEAKER_META[speaker] || { display: speaker.toUpperCase(), model: '', css: speaker };
     const cssClass = meta.css || speaker;
-
-    // Calculate dynamic char speed if audio is available and enabled
-    let charSpeed = DEFAULT_CHAR_SPEED;
-    if (audioEnabled && msg.audioFile && msg.audioDuration && text.length > 0) {
-      const newlineCount = text.split('\n').length - 1;
-      const totalLinePause = newlineCount * LINE_PAUSE;
-      const typingTimeMs = (msg.audioDuration * 1000) - totalLinePause;
-      charSpeed = Math.max(8, Math.round(typingTimeMs / text.length));
-    }
 
     if (preDelay && preDelay > 400) {
       const thinkBlock = document.createElement('div');
@@ -675,14 +627,14 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
         '</div><div class="term-thinking"></div>';
       body.appendChild(thinkBlock);
       scrollToBottom();
-      await sleep(preDelay);
-      await waitWhilePaused();
+      await playback.wait(preDelay);
+      await playback.ready();
       body.removeChild(thinkBlock);
     } else if (preDelay) {
-      await sleep(preDelay);
+      await playback.wait(preDelay);
     }
 
-    await waitWhilePaused();
+    await playback.ready();
 
     const msgEl = document.createElement('div');
     msgEl.className = 'term-msg';
@@ -705,159 +657,9 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     body.appendChild(msgEl);
     scrollToBottom();
 
-    // --- Aside split: boot visuals type during aside, then pause, then spoken text syncs to main clip ---
-    if (msg.asideAudio && msg.asideSplit) {
-      const splitIdx = text.indexOf(msg.asideSplit);
-      const bootText = splitIdx > 0 ? text.slice(0, splitIdx) : text;
-      const spokenText = splitIdx > 0 ? text.slice(splitIdx) : '';
-
-      // Calculate boot typing speed: fill aside duration
-      const bootLines = bootText.split('\n').length - 1;
-      const bootLinePause = bootLines * LINE_PAUSE;
-      const bootTypingMs = ((msg.asideDuration || 16) * 1000) - bootLinePause;
-      const bootCharSpeed = Math.max(8, Math.round(bootTypingMs / bootText.length));
-
-      // Start aside audio (use aside element)
-      asideAudio = playClip(msg.asideAudio, true);
-      let asideEnded = false;
-      if (asideAudio) {
-        asideAudio.addEventListener('ended', () => { asideEnded = true; asideAudio = null; }, { once: true });
-      } else {
-        asideEnded = true;
-      }
-
-      // Type the boot portion
-      let textNode = document.createTextNode('');
-      line.insertBefore(textNode, cursor);
-      const bootChars = bootText.split('');
-      for (let i = 0; i < bootChars.length; i++) {
-        await waitWhilePaused();
-        const ch = bootChars[i];
-        if (ch === '\n') {
-          line.removeChild(cursor);
-          line.appendChild(document.createElement('br'));
-          textNode = document.createTextNode('');
-          line.appendChild(textNode);
-          line.appendChild(cursor);
-          await sleep(fastForward ? FF_LINE_PAUSE : LINE_PAUSE);
-        } else {
-          textNode.textContent += ch;
-          await sleep(fastForward ? FF_CHAR_SPEED : bootCharSpeed);
-        }
-        scrollToBottom();
-      }
-
-      // Boot text done: show thinking dots while waiting for aside to finish
-      if (!asideEnded && !fastForward) {
-        const thinkDots = document.createElement('div');
-        thinkDots.className = 'term-thinking';
-        body.appendChild(thinkDots);
-        scrollToBottom();
-        while (!asideEnded && !finished && !fastForward) {
-          await waitWhilePaused();
-          await sleep(100);
-        }
-        if (thinkDots.parentNode) thinkDots.parentNode.removeChild(thinkDots);
-      }
-
-      // Breathing room
-      if (!fastForward) {
-        await sleep(1200);
-        await waitWhilePaused();
-      }
-
-      // Now play Egger's main clip and type spoken text in sync
-      currentAudio = playClip(msg.audioFile);
-
-      const spokenLines = spokenText.split('\n').length - 1;
-      const spokenLinePause = spokenLines * LINE_PAUSE;
-      const spokenTypingMs = (msg.audioDuration * 1000) - spokenLinePause;
-      const spokenCharSpeed = fastForward ? FF_CHAR_SPEED : Math.max(8, Math.round(spokenTypingMs / spokenText.length));
-
-      const spokenChars = spokenText.split('');
-      for (let i = 0; i < spokenChars.length; i++) {
-        await waitWhilePaused();
-        const ch = spokenChars[i];
-        if (ch === '\n') {
-          line.removeChild(cursor);
-          line.appendChild(document.createElement('br'));
-          textNode = document.createTextNode('');
-          line.appendChild(textNode);
-          line.appendChild(cursor);
-          await sleep(fastForward ? FF_LINE_PAUSE : LINE_PAUSE);
-        } else {
-          textNode.textContent += ch;
-          await sleep(spokenCharSpeed);
-        }
-        scrollToBottom();
-      }
-
-      if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
-
-      // Wait for main clip to finish (skip in FF)
-      if (!fastForward && currentAudio && !currentAudio.ended && !currentAudio.paused) {
-        await new Promise(resolve => {
-          currentAudio.addEventListener('ended', resolve, { once: true });
-          setTimeout(resolve, (msg.audioDuration || 30) * 1000 + 2000);
-        });
-      }
-      currentAudio = null;
-
-    } else {
-      // --- Standard path (no aside split) ---
-
-      // Play aside audio IN PARALLEL with text typing
-      if (msg.asideAudio) {
-        asideAudio = playClip(msg.asideAudio, true);
-        const mainFile = msg.audioFile;
-        if (asideAudio) {
-          asideAudio.addEventListener('ended', () => {
-            asideAudio = null;
-            if (audioEnabled && !paused) { currentAudio = playClip(mainFile, false); }
-          }, { once: true });
-        }
-      } else {
-        currentAudio = playClip(msg.audioFile);
-      }
-
-      const activeCharSpeed = fastForward ? FF_CHAR_SPEED : charSpeed;
-      const chars = text.split('');
-      let textNode = document.createTextNode('');
-      line.insertBefore(textNode, cursor);
-
-      for (let i = 0; i < chars.length; i++) {
-        await waitWhilePaused();
-        const ch = chars[i];
-        if (ch === '\n') {
-          line.removeChild(cursor);
-          line.appendChild(document.createElement('br'));
-          textNode = document.createTextNode('');
-          line.appendChild(textNode);
-          line.appendChild(cursor);
-          await sleep(fastForward ? FF_LINE_PAUSE : LINE_PAUSE);
-        } else {
-          textNode.textContent += ch;
-          await sleep(activeCharSpeed);
-        }
-        scrollToBottom();
-      }
-
-      if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
-
-      // If audio is still playing, wait for it to finish (skip in FF)
-      if (!fastForward && currentAudio && !currentAudio.ended && !currentAudio.paused) {
-        await new Promise(resolve => {
-          currentAudio.addEventListener('ended', resolve, { once: true });
-          setTimeout(resolve, (msg.audioDuration || 30) * 1000 + 2000);
-        });
-      }
-      currentAudio = null;
-    }
-
-    await sleep(POST_MSG_PAUSE);
+    await playback.print(msg, line, cursor);
   }
 
-  // Preload first few audio clips on page load
   function preloadInitialAudio() {
     const audioMsgs = TRANSCRIPT.filter(m => m.audioFile);
     audioMsgs.slice(0, 3).forEach(m => preloadAudio(m.audioFile));
@@ -880,7 +682,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
       }
 
       if (msg.speaker === 'system') {
-        await sleep(msg.delay || 500);
+        await playback.wait(msg.delay || 500);
         addSystemMsg(msg.text);
       } else {
         await typeMessage(msg.speaker, msg.text, msg.delay || 800, msg);
@@ -909,8 +711,8 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     controls.appendChild(replayBtn);
 
     // Email capture after terminal finishes
-    await sleep(1200);
-    showEmailCapture();
+    await playback.wait(1200);
+    if (finished) showEmailCapture();
   }
 
   function showEmailCapture() {
@@ -976,10 +778,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     overlay.style.display = '';
 
     // Wire buttons
-    const narrateBtn = overlay.querySelector('.term-overlay-narrate');
-    const readBtn = overlay.querySelector('.term-overlay-read');
-    narrateBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(true); }, { once: true });
-    readBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(false); }, { once: true });
+    wireGate(overlay);
 
     // Start typewriter
     const protoText = overlay.querySelector('.term-overlay-proto-text');
@@ -988,12 +787,14 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   }
 
   function dismissOverlay(withNarration) {
+    if (body.dataset.started) return;
     const overlay = document.getElementById('term-overlay');
     if (!overlay) return;
 
     // Unlock audio on this gesture
     if (withNarration) unlockAudio();
     setAudioState(withNarration, false);
+    if (withNarration) preloadInitialAudio();
 
     // Fade out
     overlay.classList.add('term-overlay-out');
@@ -1024,8 +825,8 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     paused = false;
     scrollPaused = false;
     fastForward = false;
-    currentAudio = null;
-    asideAudio = null;
+    playback.stop();
+    playback.setPaused(false);
     delete body.dataset.started;
 
     // Reset controls
@@ -1056,18 +857,16 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   const pauseLabel = document.getElementById('term-pause-label');
 
   function togglePause() {
-    if (finished) return;
+    if (finished || fastForward || !body.dataset.started) return;
     paused = !paused;
     if (!paused) {
       scrollPaused = false;
-      body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
+      body.scrollTop = body.scrollHeight;
       // Resume audio
-      if (currentAudio && currentAudio.paused) currentAudio.play().catch(() => {});
-      if (asideAudio && asideAudio.paused) asideAudio.play().catch(() => {});
+      playback.setPaused(false);
     } else {
       // Pause audio
-      if (currentAudio && !currentAudio.paused) currentAudio.pause();
-      if (asideAudio && !asideAudio.paused) asideAudio.pause();
+      playback.setPaused(true);
     }
     pauseIcon.style.display = paused ? 'none' : 'block';
     playIcon.style.display = paused ? 'block' : 'none';
@@ -1083,15 +882,13 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     togglePause();
   });
 
-  preloadInitialAudio();
-
   // --- Initial overlay: wire up buttons from the HTML ---
   const overlay = document.getElementById('term-overlay');
-  const gateOnBtn = overlay.querySelector('.term-overlay-narrate');
-  const gateOffBtn = overlay.querySelector('.term-overlay-read');
-
-  gateOnBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(true); }, { once: true });
-  gateOffBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(false); }, { once: true });
+  function wireGate(gate) {
+    gate.querySelector('.term-overlay-narrate').onclick = (e) => { e.stopPropagation(); dismissOverlay(true); };
+    gate.querySelector('.term-overlay-read').onclick = (e) => { e.stopPropagation(); dismissOverlay(false); };
+  }
+  wireGate(overlay);
 
   // Start the typewriter on the initial overlay
   const protoText = document.getElementById('term-overlay-proto-text');
