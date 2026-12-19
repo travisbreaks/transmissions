@@ -19,16 +19,18 @@ working tree.** A working-tree build ships everything under `public/`, tracked
 or not: on 2026-09-06 that put an untracked experimental timing sidecar, the
 church workshop HTML, demo files, and 24 MB of mp3s (which live on R2) on the
 live site, and it would have shipped edited essays against stale narration.
-The read-along checker is the release gate: a sidecar that does not map to its
-page, or a declared hash/slug that mismatches, fails the release.
+The playback checks run before upload. They check timing files against the
+rendered pages and source, simulate both kinds of players with inert media
+clocks, and test narration spending safeguards with a fake account. They do
+not listen to a performance or confirm device behavior.
 
 ```bash
 # 1. clean worktree at the release commit (no untracked files can leak in)
 git worktree add --detach /tmp/tx-release HEAD
 cd /tmp/tx-release && npm ci && npm run build
 
-# 2. release gate: every sidecar under public/ must map to its built page
-node scripts/readalong-check.mjs
+# 2. offline release checks, including the existing read-along checker
+npm run check:playback
 
 # 3. stage the dist under a transmissions/ folder so the baked-in paths resolve.
 #    ONE captured path for create, copy, and deploy (a glob like

@@ -390,7 +390,10 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   function unlockAudio() {
     const warmUp = (el) => {
       el.src = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRBqpAAAAAAD/+1DEAAAFeANX9AAACM2JKv8xgAIAAA0gAAABAcIAKgiMeAFCAGP/5cEIQgAYEQMf/ygIAgCAIfu/9QEP/KAgCAJ/8oCAIeD4Pg+8HwfB8HwfB8AAAB8HwfB9/4AAAAAAf/7UMQFgAAADSAAAAAAAANIAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7UMRDAAAADSAAAAAAAAA0gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
-      el.play().then(() => { el.pause(); el.currentTime = 0; }).catch(() => {});
+      const warming = el.src;
+      el.play().then(() => {
+        if (el.src === warming) { el.pause(); el.currentTime = 0; }
+      }).catch(() => {});
     };
     warmUp(mainAudioEl);
     warmUp(asideAudioEl);
@@ -472,17 +475,11 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     { speaker: "system", text: "session e7d2f1a3... idle" },
   ];
 
-  const DEFAULT_CHAR_SPEED = 32;
-  const LINE_PAUSE = 200;
-  const POST_MSG_PAUSE = 400;
-
   let paused = false;
   let scrollPaused = false;
   let finished = false;
   let fastForward = false;
   let audioEnabled = false;
-  let currentAudio = null;
-  let asideAudio = null;
 
   const body = document.getElementById('term-body');
   const pauseBtn = document.getElementById('term-pause-btn');
@@ -494,25 +491,12 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   const speakerOn = muteBtn.querySelector('.tctl-speaker-on');
   const muteLabel = document.getElementById('term-mute-label');
 
-  const FF_CHAR_SPEED = 2;
-  const FF_LINE_PAUSE = 8;
-
-  function fadeOutAudio(audio, duration) {
-    if (!audio || audio.paused) return;
-    const steps = 20;
-    const stepTime = duration / steps;
-    const volStep = audio.volume / steps;
-    let step = 0;
-    const fade = setInterval(() => {
-      step++;
-      audio.volume = Math.max(0, audio.volume - volStep);
-      if (step >= steps) {
-        clearInterval(fade);
-        audio.pause();
-        audio.volume = 1;
-      }
-    }, stepTime);
-  }
+  const clipUrl = filename => AUDIO_BASE + '/' + filename + '?v=6';
+  const playback = createTransmissionPlayback({
+    main: mainAudioEl, aside: asideAudioEl, clipUrl,
+    enabled: () => audioEnabled && !audioPending,
+    fast: () => fastForward, scroll: scrollToBottom
+  });
 
   const termReplay = document.getElementById('term-replay');
   const liveStatus = termReplay.querySelector('.term-status');
@@ -521,8 +505,11 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     if (finished || !body.dataset.started || fastForward) return;
     fastForward = true;
     setAudioState(false, false);
-    if (currentAudio) { fadeOutAudio(currentAudio, 500); currentAudio = null; }
-    if (asideAudio) { fadeOutAudio(asideAudio, 500); asideAudio = null; }
+    body.classList.remove('term-paused');
+    pauseBtn.style.display = 'none';
+    muteBtn.style.display = 'none';
+    playback.stop(true);
+    playback.setPaused(false);
     paused = false;
     scrollPaused = false;
   });
@@ -550,10 +537,10 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   }
 
   function toggleAudio() {
+    if (fastForward || finished) return;
     if (audioEnabled) {
       setAudioState(false, false);
-      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-      if (asideAudio) { asideAudio.pause(); asideAudio = null; }
+      playback.stop();
     } else if (body.dataset.started) {
       unlockAudio();
       audioEnabled = true;
@@ -568,32 +555,12 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   });
 
   function preloadAudio(filename) {
-    if (!filename) return;
+    if (!audioEnabled || !filename) return;
     const link = document.createElement('link');
     link.rel = 'prefetch';
-    link.href = AUDIO_BASE + '/' + filename + '?v=6';
+    link.href = clipUrl(filename);
     link.as = 'fetch';
     document.head.appendChild(link);
-  }
-
-  function playClip(filename, useAside) {
-    if (fastForward || !audioEnabled || !filename) {
-      console.warn('[playClip] SKIPPED:', filename, { fastForward, audioEnabled, filename });
-      return null;
-    }
-    const el = useAside ? asideAudioEl : mainAudioEl;
-    el.pause();
-    el.currentTime = 0;
-    el.src = AUDIO_BASE + '/' + filename + '?v=6';
-    el.load();
-    console.log('[playClip] PLAYING:', filename, useAside ? '(aside)' : '(main)');
-    el.play().then(() => {
-      console.log('[playClip] STARTED:', filename, {vol: el.volume, muted: el.muted, dur: el.duration, ready: el.readyState, paused: el.paused});
-    }).catch(err => { console.error('[playClip] PLAY FAILED:', filename, err); });
-    el.addEventListener('error', () => {
-      console.error('[playClip] MEDIA ERROR:', filename, el.error);
-    }, { once: true });
-    return el;
   }
 
   const SCROLL_THRESHOLD = 30;
@@ -604,7 +571,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   }
 
   body.addEventListener('scroll', function() {
-    if (!body.dataset.started || finished) return;
+    if (!body.dataset.started || finished || fastForward) return;
     if (!userScrolling) {
       userScrolling = true;
       requestAnimationFrame(() => { userScrolling = false; });
@@ -618,8 +585,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
         playIcon.style.display = 'none';
         pauseLabel.textContent = 'PAUSE';
         body.classList.remove('term-paused');
-        if (currentAudio && currentAudio.paused) currentAudio.play().catch(() => {});
-        if (asideAudio && asideAudio.paused) asideAudio.play().catch(() => {});
+        playback.setPaused(false);
       }
     } else {
       if (!scrollPaused && !paused) {
@@ -629,8 +595,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
         playIcon.style.display = 'block';
         pauseLabel.textContent = 'PLAY';
         body.classList.add('term-paused');
-        if (currentAudio && !currentAudio.paused) currentAudio.pause();
-        if (asideAudio && !asideAudio.paused) asideAudio.pause();
+        playback.setPaused(true);
       }
     }
   }, { passive: true });
@@ -640,16 +605,6 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   body.addEventListener('pointerdown', function(e) {
     if (e.target === body || body.contains(e.target)) userScrolling = true;
   }, { passive: true });
-
-  function sleep(ms) {
-    if (fastForward) return new Promise(resolve => setTimeout(resolve, Math.min(ms, 30)));
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
-  async function waitWhilePaused() {
-    if (fastForward) return;
-    while (paused) await new Promise(r => setTimeout(r, 100));
-  }
 
   function scrollToBottom() {
     if (scrollPaused) return;
@@ -678,7 +633,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   async function typeMessage(speaker, text, preDelay, msg) {
     const isContinuation = (speaker !== 'system' && speaker === prevSpeaker);
     prevSpeaker = speaker;
-    await waitWhilePaused();
+    await playback.ready();
 
     if (audioPending) {
       setAudioState(true, false);
@@ -687,17 +642,9 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     const meta = SPEAKER_META[speaker] || { display: speaker.toUpperCase(), model: '', css: speaker };
     const cssClass = meta.css || speaker;
 
-    let charSpeed = DEFAULT_CHAR_SPEED;
-    if (audioEnabled && msg.audioFile && msg.audioDuration && text.length > 0) {
-      const newlineCount = text.split('\n').length - 1;
-      const totalLinePause = newlineCount * LINE_PAUSE;
-      const typingTimeMs = (msg.audioDuration * 1000) - totalLinePause;
-      charSpeed = Math.max(8, Math.round(typingTimeMs / text.length));
-    }
-
     if (isContinuation) {
       // Same speaker continuing: short pause, no thinking indicator
-      if (preDelay) await sleep(Math.min(preDelay, 600));
+      if (preDelay) await playback.wait(Math.min(preDelay, 600));
     } else if (preDelay && preDelay > 400) {
       const thinkBlock = document.createElement('div');
       thinkBlock.className = 'term-msg';
@@ -707,14 +654,14 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
         '</div><div class="term-thinking"></div>';
       body.appendChild(thinkBlock);
       scrollToBottom();
-      await sleep(preDelay);
-      await waitWhilePaused();
+      await playback.wait(preDelay);
+      await playback.ready();
       body.removeChild(thinkBlock);
     } else if (preDelay) {
-      await sleep(preDelay);
+      await playback.wait(preDelay);
     }
 
-    await waitWhilePaused();
+    await playback.ready();
 
     const msgEl = document.createElement('div');
     msgEl.className = 'term-msg' + (isContinuation ? ' continuation' : '');
@@ -739,129 +686,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     body.appendChild(msgEl);
     scrollToBottom();
 
-    // --- Aside split: boot visuals type during aside, then spoken text syncs to main clip ---
-    if (msg.asideAudio && msg.asideSplit) {
-      const splitIdx = text.indexOf(msg.asideSplit);
-      const bootText = splitIdx > 0 ? text.slice(0, splitIdx) : text;
-      const spokenText = splitIdx > 0 ? text.slice(splitIdx) : '';
-
-      const bootLines = bootText.split('\n').length - 1;
-      const bootLinePause = bootLines * LINE_PAUSE;
-      const bootTypingMs = ((msg.asideDuration || 16) * 1000) - bootLinePause;
-      const bootCharSpeed = Math.max(8, Math.round(bootTypingMs / bootText.length));
-
-      asideAudio = playClip(msg.asideAudio, true);
-      let asideEnded = false;
-      if (asideAudio) {
-        asideAudio.addEventListener('ended', () => { asideEnded = true; asideAudio = null; }, { once: true });
-      } else { asideEnded = true; }
-
-      let textNode = document.createTextNode('');
-      line.insertBefore(textNode, cursor);
-      const bootChars = bootText.split('');
-      for (let i = 0; i < bootChars.length; i++) {
-        await waitWhilePaused();
-        const ch = bootChars[i];
-        if (ch === '\n') {
-          line.removeChild(cursor);
-          line.appendChild(document.createElement('br'));
-          textNode = document.createTextNode('');
-          line.appendChild(textNode);
-          line.appendChild(cursor);
-          await sleep(fastForward ? FF_LINE_PAUSE : LINE_PAUSE);
-        } else {
-          textNode.textContent += ch;
-          await sleep(fastForward ? FF_CHAR_SPEED : bootCharSpeed);
-        }
-        scrollToBottom();
-      }
-
-      if (!asideEnded && !fastForward) {
-        const thinkDots = document.createElement('div');
-        thinkDots.className = 'term-thinking';
-        body.appendChild(thinkDots);
-        scrollToBottom();
-        while (!asideEnded && !finished && !fastForward) {
-          await waitWhilePaused();
-          await sleep(100);
-        }
-        if (thinkDots.parentNode) thinkDots.parentNode.removeChild(thinkDots);
-      }
-
-      if (!fastForward) { await sleep(1200); await waitWhilePaused(); }
-
-      currentAudio = playClip(msg.audioFile);
-      const spokenLines = spokenText.split('\n').length - 1;
-      const spokenLinePause = spokenLines * LINE_PAUSE;
-      const spokenTypingMs = (msg.audioDuration * 1000) - spokenLinePause;
-      const spokenCharSpeed = fastForward ? FF_CHAR_SPEED : Math.max(8, Math.round(spokenTypingMs / spokenText.length));
-
-      const spokenChars = spokenText.split('');
-      for (let i = 0; i < spokenChars.length; i++) {
-        await waitWhilePaused();
-        const ch = spokenChars[i];
-        if (ch === '\n') {
-          line.removeChild(cursor);
-          line.appendChild(document.createElement('br'));
-          textNode = document.createTextNode('');
-          line.appendChild(textNode);
-          line.appendChild(cursor);
-          await sleep(fastForward ? FF_LINE_PAUSE : LINE_PAUSE);
-        } else {
-          textNode.textContent += ch;
-          await sleep(spokenCharSpeed);
-        }
-        scrollToBottom();
-      }
-
-      if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
-
-      if (!fastForward && currentAudio && !currentAudio.ended && !currentAudio.paused) {
-        await new Promise(resolve => {
-          currentAudio.addEventListener('ended', resolve, { once: true });
-          setTimeout(resolve, (msg.audioDuration || 30) * 1000 + 2000);
-        });
-      }
-      currentAudio = null;
-
-    } else {
-    // --- Standard path (no aside split) ---
-    currentAudio = playClip(msg.audioFile);
-
-    const activeCharSpeed = fastForward ? FF_CHAR_SPEED : charSpeed;
-    const chars = text.split('');
-    let textNode = document.createTextNode('');
-    line.insertBefore(textNode, cursor);
-
-    for (let i = 0; i < chars.length; i++) {
-      await waitWhilePaused();
-      const ch = chars[i];
-      if (ch === '\n') {
-        line.removeChild(cursor);
-        line.appendChild(document.createElement('br'));
-        textNode = document.createTextNode('');
-        line.appendChild(textNode);
-        line.appendChild(cursor);
-        await sleep(fastForward ? FF_LINE_PAUSE : LINE_PAUSE);
-      } else {
-        textNode.textContent += ch;
-        await sleep(activeCharSpeed);
-      }
-      scrollToBottom();
-    }
-
-    if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
-
-    if (!fastForward && currentAudio && !currentAudio.ended && !currentAudio.paused) {
-      await new Promise(resolve => {
-        currentAudio.addEventListener('ended', resolve, { once: true });
-        setTimeout(resolve, (msg.audioDuration || 30) * 1000 + 2000);
-      });
-    }
-    currentAudio = null;
-    } // end else (standard path)
-
-    await sleep(POST_MSG_PAUSE);
+    await playback.print(msg, line, cursor);
   }
 
   function preloadInitialAudio() {
@@ -913,7 +738,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
       }
 
       if (msg.speaker === 'system') {
-        await sleep(msg.delay || 500);
+        await playback.wait(msg.delay || 500);
         addSystemMsg(msg.text);
         prevSpeaker = 'system';
       } else {
@@ -941,12 +766,13 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     controls.appendChild(replayBtn);
 
     // Reveal Moltbook post after a beat
-    await sleep(800);
+    await playback.wait(800);
+    if (!finished) return;
     showMoltbookEmbed();
 
     // Email capture after Moltbook
-    await sleep(1200);
-    showEmailCapture();
+    await playback.wait(1200);
+    if (finished) showEmailCapture();
   }
 
   function typeOverlayText(el, text, speed) {
@@ -994,10 +820,7 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     overlay.classList.remove('term-overlay-out');
     overlay.style.display = '';
 
-    const narrateBtn = overlay.querySelector('.term-overlay-narrate');
-    const readBtn = overlay.querySelector('.term-overlay-read');
-    narrateBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(true); }, { once: true });
-    readBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(false); }, { once: true });
+    wireGate(overlay);
 
     const protoText = overlay.querySelector('.term-overlay-proto-text');
     protoText.textContent = '';
@@ -1005,11 +828,13 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   }
 
   function dismissOverlay(withNarration) {
+    if (body.dataset.started) return;
     const overlay = document.getElementById('term-overlay');
     if (!overlay) return;
 
     if (withNarration) unlockAudio();
     setAudioState(withNarration, false);
+    if (withNarration) preloadInitialAudio();
 
     overlay.classList.add('term-overlay-out');
     setTimeout(() => {
@@ -1035,8 +860,9 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     paused = false;
     scrollPaused = false;
     fastForward = false;
-    currentAudio = null;
-    asideAudio = null;
+    playback.stop();
+    playback.setPaused(false);
+    prevSpeaker = '';
     delete body.dataset.started;
 
     pauseBtn.style.display = '';
@@ -1066,16 +892,14 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
   const pauseLabel = document.getElementById('term-pause-label');
 
   function togglePause() {
-    if (finished) return;
+    if (finished || fastForward || !body.dataset.started) return;
     paused = !paused;
     if (!paused) {
       scrollPaused = false;
-      body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
-      if (currentAudio && currentAudio.paused) currentAudio.play().catch(() => {});
-      if (asideAudio && asideAudio.paused) asideAudio.play().catch(() => {});
+      body.scrollTop = body.scrollHeight;
+      playback.setPaused(false);
     } else {
-      if (currentAudio && !currentAudio.paused) currentAudio.pause();
-      if (asideAudio && !asideAudio.paused) asideAudio.pause();
+      playback.setPaused(true);
     }
     pauseIcon.style.display = paused ? 'none' : 'block';
     playIcon.style.display = paused ? 'block' : 'none';
@@ -1090,14 +914,12 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     togglePause();
   });
 
-  preloadInitialAudio();
-
   const overlay = document.getElementById('term-overlay');
-  const gateOnBtn = overlay.querySelector('.term-overlay-narrate');
-  const gateOffBtn = overlay.querySelector('.term-overlay-read');
-
-  gateOnBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(true); }, { once: true });
-  gateOffBtn.addEventListener('click', (e) => { e.stopPropagation(); dismissOverlay(false); }, { once: true });
+  function wireGate(gate) {
+    gate.querySelector('.term-overlay-narrate').onclick = (e) => { e.stopPropagation(); dismissOverlay(true); };
+    gate.querySelector('.term-overlay-read').onclick = (e) => { e.stopPropagation(); dismissOverlay(false); };
+  }
+  wireGate(overlay);
 
   const protoText = document.getElementById('term-overlay-proto-text');
   setTimeout(() => typeOverlayText(protoText, '// THE ORIGINAL FINDS OUT'), 500);

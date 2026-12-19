@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # release.sh: build the transmissions site from a CLEAN worktree at a commit,
-# gate it with the read-along checker, and deploy it to Cloudflare Pages.
+# check read-along, player behavior and narration safety, then deploy it to Cloudflare Pages.
 #
 #   scripts/release.sh            # releases HEAD of the current checkout
 #   scripts/release.sh <commit>   # releases that commit
@@ -27,7 +27,7 @@ cd "$wt"
 [ "$(git status --short | wc -l | tr -d ' ')" = "0" ] || { echo "worktree is not clean"; exit 1; }
 npm ci --no-audit --no-fund >/dev/null
 npm run build >/dev/null
-node scripts/readalong-check.mjs          # the release gate: exits 1 on any failure
+npm run check:playback                    # offline checks, no playback or TTS
 
 mkdir "$stage/transmissions"
 cp -R dist/. "$stage/transmissions/"

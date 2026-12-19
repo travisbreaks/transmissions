@@ -9,7 +9,7 @@
 // the page, no floater. Boss-requested 2026-07-12 while reviewing 071.
 ---
 
-<div id="fp" aria-hidden="true">
+<div id="fp" aria-hidden="true" inert>
   <button id="fp-btn" aria-label="Play narration">
     <svg class="fp-ico fp-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
     <svg class="fp-ico fp-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
@@ -137,8 +137,9 @@
 
     var btn = document.getElementById('fp-btn');
     var inPageButton = document.getElementById('listen-btn');
-    var narrationLabel = inPageButton && inPageButton.getAttribute('aria-label');
-    if (narrationLabel) { btn.setAttribute('aria-label', narrationLabel); btn.title = narrationLabel; }
+    if (!inPageButton) { fp.remove(); return; }
+    var narrationLabel = inPageButton.getAttribute('aria-label') || 'Play narration';
+    var scrubber = document.getElementById('lp-scrubber');
     var playIco = fp.querySelector('.fp-play');
     var pauseIco = fp.querySelector('.fp-pause');
     var track = document.getElementById('fp-track');
@@ -167,22 +168,48 @@
       pastIt = !e.isIntersecting && e.boundingClientRect.bottom < 120;
       fp.classList.toggle('fp-on', pastIt);
       fp.setAttribute('aria-hidden', pastIt ? 'false' : 'true');
+      fp.inert = !pastIt;
     }, { threshold: 0, rootMargin: '-70px 0px 0px 0px' });
     io.observe(inPage);
 
-    // play/pause: route through the in-page toggle so both UIs stay in sync
-    btn.addEventListener('click', function () {
-      if (window.lpToggle) window.lpToggle();
-      else if (audio.paused) audio.play(); else audio.pause();
-    });
+    // The legacy essay buttons call lpToggle. Share one implementation with
+    // the floating button and track real media events, including OS pauses.
+    var attempt = 0;
+    window.lpToggle = function () {
+      var current = ++attempt;
+      if (!audio.paused && !audio.ended) { audio.pause(); return; }
+      function rejected() {
+        if (current !== attempt) return;
+        audio.pause();
+        paintPlay();
+      }
+      try {
+        var started = audio.play();
+        if (started) started.catch(rejected);
+      } catch (error) { rejected(); }
+    };
+    btn.addEventListener('click', window.lpToggle);
     function paintPlay() {
-      var playing = !audio.paused;
+      var playing = !audio.paused && !audio.ended && !audio.error;
+      var label = playing ? narrationLabel.replace(/^Play\b/, 'Pause') : narrationLabel;
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+      inPageButton.setAttribute('aria-label', label);
+      inPageButton.classList.toggle('playing', playing);
+      inPageButton.querySelector('.icon-play').style.display = playing ? 'none' : 'block';
+      inPageButton.querySelector('.icon-pause').style.display = playing ? 'block' : 'none';
+      if (playing && scrubber) scrubber.classList.add('active');
       playIco.style.display = playing ? 'none' : 'block';
       pauseIco.style.display = playing ? 'block' : 'none';
     }
     audio.addEventListener('play', paintPlay);
     audio.addEventListener('pause', paintPlay);
     audio.addEventListener('ended', paintPlay);
+    audio.addEventListener('error', function () {
+      attempt++;
+      audio.pause();
+      paintPlay();
+    });
 
     // time + progress
     audio.addEventListener('loadedmetadata', function () { tot.textContent = fmt(audio.duration); });

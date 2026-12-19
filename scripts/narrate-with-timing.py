@@ -19,6 +19,12 @@ Contract with src/components/ReadAlong.astro (the consumer):
 Credit discipline: every TTS chunk is cached in --work-dir keyed by a hash of
 its text and voice settings. Reuse complete pairs. Verify any ambiguous or
 interrupted request in account history before authorizing a subsequent run.
+Add --plan-only to inspect the cache and quote without writing or connecting.
+For an approved quote, --expect-plan ID refuses changed wording, voice settings,
+reserve or missing sections before looking up credentials. An ID does not
+authorize spending or certify a cached performance.
+For approved requests from a worktree, --ledger can point at the existing
+project ledger in the owning checkout.
 
 Usage:
   python3 scripts/narrate-with-timing.py \
@@ -293,19 +299,72 @@ def cache_key(text: str) -> str:
     ).hexdigest()[:16]
 
 
+def validate_timing(text: str, alignment: dict, tag: str):
+    """Check the same rounded words that will be consumed by ReadAlong."""
+    import math
+    try:
+        chars = alignment["characters"]
+        starts = alignment["character_start_times_seconds"]
+        ends = alignment["character_end_times_seconds"]
+        if not all(isinstance(v, list) and len(v) == len(text) for v in (chars, starts, ends)):
+            raise ValueError
+        if chars != list(text):
+            raise ValueError
+        previous_start = 0
+        for s, e in zip(starts, ends):
+            if not all(type(t) in (int, float) and math.isfinite(t) for t in (s, e)):
+                raise ValueError
+            if not previous_start <= s <= e:
+                raise ValueError
+            previous_start = s
+        # Equal times for a single character can be normal. The whole
+        # displayed word must last at least one millisecond after rounding.
+        words = words_from_alignment(text, alignment)
+        if not words:
+            raise ValueError
+        previous_end = 0
+        for word in words:
+            if not previous_end <= word["s"] < word["e"]:
+                raise ValueError
+            previous_end = word["e"]
+    except (ValueError, KeyError, TypeError, OverflowError):
+        sys.exit(f"{tag}: damaged timing, inspect saved pair before continuing")
+
+
+def take_paths(work: Path, tag: str, text: str):
+    name = f"{tag}-{cache_key(text)}"
+    return work / f"{name}.mp3", work / f"{name}.alignment.json"
+
+
+def cached_take(work: Path, tag: str, text: str, want_alignment: bool):
+    """Use the same checks at quote time and at reuse. Never replace a partial take."""
+    mp3, alj = take_paths(work, tag, text)
+    audio = mp3.exists()
+    if want_alignment and audio != alj.exists():
+        sys.exit(f"{tag}: incomplete cached pair, inspect before replacing")
+    if not audio:
+        return None
+    try:
+        if not mp3.stat().st_size:
+            sys.exit(f"{tag}: empty cached file, inspect before continuing")
+        align = json.loads(alj.read_text()) if want_alignment else None
+    except (OSError, ValueError):
+        sys.exit(f"{tag}: damaged cached pair, inspect before replacing")
+    if want_alignment:
+        validate_timing(text, align, tag)
+    return mp3, align
+
+
 def tts(text: str, key: str, work: Path, tag: str, want_alignment: bool, *, plan, attempted):
     """Read the cache or try a preflighted chunk exactly once in this run."""
-    h = cache_key(text)
-    mp3 = work / f"{tag}-{h}.mp3"
-    alj = work / f"{tag}-{h}.alignment.json"
-    if mp3.exists() and (alj.exists() or not want_alignment):
+    cached = cached_take(work, tag, text, want_alignment)
+    if cached:
         print(f"  [cache] {tag} ({len(text)} chars)")
-        return mp3, (json.loads(alj.read_text()) if want_alignment else None)
+        return cached
     # A preflighted hit can vanish. Never send its text or expand the quote.
     if key == "cache-only" or (tag, text) not in plan or tag in attempted:
         sys.exit(f"{tag}: unplanned or repeated request refused")
-    if want_alignment and (mp3.exists() or alj.exists()):
-        sys.exit(f"{tag}: incomplete cached pair, inspect before replacing")
+    mp3, alj = take_paths(work, tag, text)
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_ID}/with-timestamps?output_format={OUTPUT_FORMAT}"
     body = {"text": text, "model_id": MODEL_ID, "voice_settings": VOICE_SETTINGS}
     # One direct v3 request. A failed or redirected POST may already have cost credits.
@@ -318,9 +377,14 @@ def tts(text: str, key: str, work: Path, tag: str, want_alignment: bool, *, plan
     mp3.write_bytes(base64.b64decode(data["audio_base64"]))
     align = data.get("alignment")
     if want_alignment:
-        if not align:
+        if align is None:
             sys.exit(f"{tag}: no alignment in response (model {MODEL_ID})")
         alj.write_text(json.dumps(align))
+        # Keep the response for inspection. Do not buy the next section
+        # if the section just received would disable highlighting.
+        validate_timing(text, align, tag)
+    if not mp3.stat().st_size:
+        sys.exit(f"{tag}: empty response, inspect before continuing")
     print(f"  [tts]   {tag} ({len(text)} chars) -> {mp3.name}")
     return mp3, align
 
@@ -402,17 +466,22 @@ def main():
                     help="exclude the **Sources** block (and beyond) from narration")
     ap.add_argument("--section-chunks", action="store_true",
                     help="one chunk per --- section (prosody seams at section breaks)")
-    ap.add_argument("--cache-only", action="store_true",
-                    help="preflight: fail before any credential lookup or network call if any chunk is "
-                         "not already cached; otherwise assemble from cache at zero spend")
+    modes = ap.add_mutually_exclusive_group()
+    modes.add_argument("--plan-only", action="store_true",
+                       help="validate cached takes and quote missing chunks without writing or connecting")
+    modes.add_argument("--cache-only", action="store_true",
+                       help="assemble from cache only, refusing an incomplete cache before credential lookup")
+    ap.add_argument("--ledger", type=Path,
+                    help="existing writable narration ledger for approved runs from a separate worktree")
+    ap.add_argument("--expect-plan", help="refuse any difference from this --plan-only quote")
     ap.add_argument("--reserve", type=int, default=QUOTA_RESERVE,
                     help="characters reserved for other projects (change only on the writer's word)")
     args = ap.parse_args()
     if args.reserve < 0:
         ap.error("--reserve must be nonnegative")
 
-    work = Path(args.work_dir); work.mkdir(parents=True, exist_ok=True)
-    out_dir = Path(args.out_dir); out_dir.mkdir(parents=True, exist_ok=True)
+    work = Path(args.work_dir)
+    out_dir = Path(args.out_dir)
 
     if args.section_chunks or args.stop_at_sources:
         sections = extract_sections(Path(args.md), stop_at_sources=args.stop_at_sources)
@@ -429,49 +498,48 @@ def main():
     outro_text = (f"Thus concludes our transmission on {args.title}. This has been a "
                   f"narration brought to you by travisbreaks.org. Hope you have enjoyed it.")
 
+    if not chunks or any(not ch.strip() for ch in chunks):
+        sys.exit("empty body, refusing narration")
+
     # Freeze the quote before looking up any credentials. A lone body file
     # can be a paid take. Do not automatically replace it.
-    missing = [("intro", intro_text)] if not (work / f"intro-{cache_key(intro_text)}.mp3").exists() else []
-    for i, ch in enumerate(chunks):
-        name = f"body{i}-{cache_key(ch)}"
-        audio = (work / f"{name}.mp3").exists()
-        timing = (work / f"{name}.alignment.json").exists()
-        if audio != timing:
-            sys.exit(f"body{i}: incomplete cached pair, inspect before replacing")
-        if not audio:
-            missing.append((f"body{i}", ch))
-        else:
-            # Inspect every cached body before paying for any other section.
-            try:
-                a = json.loads((work / f"{name}.alignment.json").read_text())
-                if ((work / f"{name}.mp3").stat().st_size == 0
-                        or "".join(a["characters"]) != ch
-                        or any(len(a[k]) != len(a["characters"]) for k in
-                               ("character_start_times_seconds", "character_end_times_seconds"))):
-                    raise ValueError
-            except (OSError, ValueError, KeyError, TypeError):
-                sys.exit(f"body{i}: damaged cached pair, inspect before replacing")
-    missing += [("outro", outro_text)] if not (work / f"outro-{cache_key(outro_text)}.mp3").exists() else []
-    for tag, content in (("intro", intro_text), ("outro", outro_text)):
-        path = work / f"{tag}-{cache_key(content)}.mp3"
-        if path.exists() and not path.stat().st_size:
-            sys.exit(f"{tag}: empty cached file, inspect before replacing")
+    takes = [("intro", intro_text, False)]
+    takes.extend((f"body{i}", ch, True) for i, ch in enumerate(chunks))
+    takes.append(("outro", outro_text, False))
+    missing = [(tag, text) for tag, text, aligned in takes
+               if cached_take(work, tag, text, aligned) is None]
     plan = frozenset(missing)
     need = sum(len(t) for _, t in missing)
     print(f"estimated: {len(missing)} chunk(s), {need} chars"
           + (": " + ", ".join(tag for tag, _ in missing) if missing else " (all cached)"))
+    # A count alone cannot distinguish a different essay of the same length.
+    # Include the exact request settings and cache misses in section order.
+    identity = [args.slug, args.reserve, VOICE_ID, MODEL_ID, VOICE_SETTINGS, OUTPUT_FORMAT,
+                [(tag, text, (tag, text) in plan) for tag, text, _ in takes]]
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    plan_id = f"{need}-{digest[:24]}"
+    print(f"plan: {plan_id}")
+    if args.expect_plan is not None and args.expect_plan != plan_id:
+        sys.exit("narration plan changed, review a new --plan-only quote")
+    if args.plan_only:
+        for tag, text, _ in takes:
+            print(f"  {'missing' if (tag, text) in plan else 'cached':7} {tag}: {len(text)} chars")
+        return
     if args.cache_only and missing:
         sys.exit("--cache-only: cache is incomplete; refusing to call TTS")
+    ledger = args.ledger or Path(__file__).resolve().parent.parent / "narration-ledger.jsonl"
+    if missing and args.ledger and not (ledger.is_file() and os.access(ledger, os.W_OK)):
+        sys.exit("--ledger must point to an existing writable file, refusing TTS")
+    work.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     key = api_key() if missing else "cache-only"
-    q0 = quota(key, "before")
+    q0 = quota(key, "before") if missing else None
     if missing:
         if q0 is None:
             sys.exit("no verified quota, refusing TTS")
         left = q0["character_limit"] - q0["character_count"]
         if need > left - args.reserve:
             sys.exit(f"estimated {need:,} chars, {left:,} left with {args.reserve:,} reserved, refusing")
-
-    ledger = Path(__file__).resolve().parent.parent / "narration-ledger.jsonl"
 
     def ledger_append(entry: dict) -> None:
         import time
@@ -496,7 +564,7 @@ def main():
         return tts(text, key, work, tag, aligned, plan=plan, attempted=attempted)
 
     def counts():
-        return {"chunks_planned": len(plan), "chars_planned": need, "reserve": args.reserve,
+        return {"plan_id": plan_id, "chunks_planned": len(plan), "chars_planned": need, "reserve": args.reserve,
                 "attempted_tags": list(attempted), "chunks_requested": len(attempted),
                 "chars_requested": sum(attempted.values())}
 

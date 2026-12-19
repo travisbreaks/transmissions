@@ -7,6 +7,7 @@ import ReadAlong from '../components/ReadAlong.astro'
 import FloatingPlayer from '../components/FloatingPlayer.astro'
 import { published } from '../lib/published'
 import { proseWordCount, readMinutes } from '../lib/prose'
+import terminalPlayback from '../lib/terminal-playback.js?raw'
 
 export async function getStaticPaths() {
   const transmissions = published(await getCollection('transmissions'))
@@ -114,6 +115,9 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
       </aside>
     )}
 
+    <!-- The replay in the article is an inline classic script. Load its clock
+         synchronously, and only on pages with a terminal player. -->
+    {hasTerminalPlayer && <script is:inline set:html={terminalPlayback} />}
     <!-- Content -->
     <div class="content font-body">
       <Content />

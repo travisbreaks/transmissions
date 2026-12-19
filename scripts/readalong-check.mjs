@@ -20,6 +20,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import assert from 'node:assert/strict'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -198,6 +199,63 @@ const toWords = (s) => s.split(/\s+/).filter(Boolean).map((w, i) => ({ w, s: i, 
 
 let failures = 0
 const check = async (...a) => { if (!(await runCase(...a))) failures++ }
+
+// Run the same timing logic with a manual media clock. No Audio object,
+// network, browser or live animation loop. Check both orders of play/fetch.
+for (const started of [false, true]) {
+  const content = parseHtml('<div class="content"><p>The <em>last</em> word.</p></div>').childNodes[0]
+  const handlers = {}, frames = []
+  const audio = {
+    paused: !started, currentTime: 0,
+    addEventListener(key, fn) { handlers[key] = fn }
+  }
+  const words = [{ w: 'The', s: 1, e: 1.5 }, { w: 'last', s: 2, e: 2.5 }, { w: 'word.', s: 3, e: 4 }]
+  const execute = new Function('document', 'window', 'location', 'fetch', 'requestAnimationFrame', SCRIPT)
+  execute(makeDocument(content, audio),
+    { addEventListener() {}, matchMedia: () => ({ matches: true }) },
+    { pathname: '/clock/' }, async () => ({ ok: true, json: async () => ({ words }) }),
+    fn => frames.push(fn))
+  await new Promise(r => setImmediate(r))
+  assert.equal(frames.length, Number(started))
+  const spans = content.querySelectorAll('span')
+  assert.equal(spans.length, 3)
+  const active = () => spans.filter(el => el.hasClass('ra-active')).map(el => el.textContent).join('')
+  function at(time, word, done) {
+    audio.currentTime = time
+    assert.equal(frames.length, 1)
+    frames.shift()()
+    assert.equal(active(), word)
+    assert.equal(spans.filter(el => el.hasClass('ra-done')).length, done)
+  }
+  audio.paused = false
+  handlers.play()
+  handlers.playing()
+  at(0, '', 0)
+  assert.ok(!content.hasClass('ra-dim'))
+  at(1, 'The', 0)
+  at(1.5, '', 1)
+  at(3.9, 'word.', 2)
+  handlers.seeked()
+  at(2.2, 'last', 1)
+  assert.ok(content.hasClass('ra-dim'))
+  audio.paused = true
+  handlers.pause()
+  at(2.2, '', 1)
+  assert.ok(!content.hasClass('ra-dim'))
+  handlers.seeked()
+  assert.equal(frames.length, 0)
+  audio.paused = false
+  handlers.play()
+  at(3, 'word.', 2)
+  at(4, '', 3)
+  assert.ok(!content.hasClass('ra-dim'))
+  at(0, '', 0)
+  audio.ended = true
+  handlers.ended()
+  at(0, '', 0)
+  assert.equal(frames.length, 0)
+  console.log('OK   clock: intro, gaps, seek, pause, end and replay, started before fetch=' + started)
+}
 
 // synthetic cases
 await check('matching', parseHtml('<div class="content"><p>Keep every word.</p></div>').childNodes[0], toWords('Keep every word.'), true)
