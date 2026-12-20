@@ -29,7 +29,7 @@ Content direction: Philosophy + Technology only. No songwriting or unfinished cr
 
 **Astro over Next.js for the blog.** Static-first, zero client JS by default, native Content Collections with type-safe frontmatter. Next.js would add unnecessary hydration overhead for what is fundamentally a document site.
 
-**Confidence scores on blog posts.** Each transmission has a 0-100 confidence rating reflecting how settled the ideas are. This is honest signal — readers see which ideas are well-formed vs. exploratory.
+**Confidence ratings, retired from display.** Each early transmission carries a 0-100 rating in its frontmatter. The site stopped showing it in December 2026. The field stays so older files still parse, and new entries do not need one.
 
 ## Data Pipeline
 
