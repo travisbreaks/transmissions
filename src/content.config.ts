@@ -6,8 +6,8 @@ const transmissions = defineCollection({
     title: z.string(),
     description: z.string().optional(),
     date: z.coerce.date(),
-    // Legacy field, no longer displayed (Boss, 2026-12-19): most values were set
-    // to rise over time rather than measured. Kept so existing files still parse.
+    // Legacy editorial rating. Keep existing values without displaying them or
+    // requiring a rating for new entries.
     confidence: z.number().min(0).max(100).optional(),
     tags: z.array(z.string()),
     key_quote: z.string(),
