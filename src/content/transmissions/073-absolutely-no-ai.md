@@ -327,7 +327,7 @@ The machine did not take the work. A rule that could not read did.
 
 **Sources**
 
-[Record companies bring landmark cases against Suno and Udio](https://www.riaa.com/record-companies-bring-landmark-cases-for-responsible-ai-againstsuno-and-udio-in-boston-and-new-york-federal-courts-respectively/) (RIAA, June 24, 2024)
+[Complaint against Suno](https://www.riaa.com/wp-content/uploads/2024/06/Suno-complaint-file-stamped20.pdf) and [complaint against Udio](https://www.riaa.com/wp-content/uploads/2024/06/Udio-Complaint-6.24.241.pdf), filed June 24, 2024.
 
 [Suno's answer to the copyright complaint](https://www.musicbusinessworldwide.com/files/2024/08/SUNO-response-to-copyright-suit.pdf) (filed August 1, 2024; the training admission)
 
