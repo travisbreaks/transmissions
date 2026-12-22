@@ -1,6 +1,8 @@
 ---
 title: "SINGULARITY OF SUFFERING"
 date: 2025-02-01
+date_role: archive
+date_precision: month
 confidence: 69
 tags: ["grief", "signal"]
 key_quote: "Grief is the scaffolding around a soul under reconstruction."
