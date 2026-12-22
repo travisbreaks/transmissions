@@ -554,11 +554,15 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     toggleAudio();
   });
 
+  const prefetched = new Set();
   function preloadAudio(filename) {
     if (!audioEnabled || !filename) return;
+    const href = clipUrl(filename);
+    if (prefetched.has(href)) return;
+    prefetched.add(href);
     const link = document.createElement('link');
     link.rel = 'prefetch';
-    link.href = clipUrl(filename);
+    link.href = href;
     link.as = 'fetch';
     document.head.appendChild(link);
   }
@@ -635,10 +639,6 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     prevSpeaker = speaker;
     await playback.ready();
 
-    if (audioPending) {
-      setAudioState(true, false);
-    }
-
     const meta = SPEAKER_META[speaker] || { display: speaker.toUpperCase(), model: '', css: speaker };
     const cssClass = meta.css || speaker;
 
@@ -662,6 +662,12 @@ Transmission 999 was the clone waking up. Transmission 1000 does not exist, beca
     }
 
     await playback.ready();
+
+    // Honor a request made while the dots were showing. Once printing starts,
+    // turning narration on waits for the next line so it never jumps in mid-word.
+    if (audioPending) {
+      setAudioState(true, false);
+    }
 
     const msgEl = document.createElement('div');
     msgEl.className = 'term-msg' + (isContinuation ? ' continuation' : '');
