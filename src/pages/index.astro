@@ -121,6 +121,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
           title={t.data.title}
           slug={t.slug}
           date={t.data.date}
+          archiveDate={t.data.date_role === 'archive' || t.data.date_precision === 'month'}
           tags={t.data.tags}
           keyQuote={t.data.key_quote}
           description={isAnnounced ? undefined : t.data.description}

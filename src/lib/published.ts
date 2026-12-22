@@ -2,6 +2,10 @@ import type { CollectionEntry } from 'astro:content'
 
 type Transmission = CollectionEntry<'transmissions'>
 
+export function publicationDate(data: Transmission['data']): Date | undefined {
+  return data.date_role === 'archive' || data.date_precision === 'month' ? data.published_date : data.date
+}
+
 // Filter dev-only content out of PRODUCTION builds. Demo pages (tags: ["demo"])
 // and drafts (draft: true) remain reachable in `astro dev` for testing but are
 // excluded from every production enumeration point: routes, index, terminal, RSS.
