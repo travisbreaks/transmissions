@@ -1,6 +1,8 @@
 ---
 title: "INFINITE DRAFT"
 date: 2024-01-01
+date_role: archive
+date_precision: month
 confidence: 80
 tags: ["process", "systems"]
 key_quote: "Nothing finished is ever finished."
