@@ -1,6 +1,8 @@
 ---
 title: "BODY AS METRONOME"
 date: 2025-10-01
+date_role: archive
+date_precision: month
 confidence: 78
 tags: ["sonic", "systems"]
 key_quote: "If the groove is wrong, no schedule app will save the song."
