@@ -1,6 +1,8 @@
 ---
 title: "THE SELF AS A PROGRAMMABLE SYSTEM"
 date: 2024-09-01
+date_role: archive
+date_precision: month
 confidence: 70
 tags: ["self", "systems"]
 key_quote: "Becoming isn't discovery; it's configuration."
