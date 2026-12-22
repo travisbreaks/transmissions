@@ -1,6 +1,8 @@
 ---
 title: "VISUAL GRAMMARS OF THE MACHINE"
 date: 2025-05-01
+date_role: archive
+date_precision: month
 confidence: 72
 tags: ["signal"]
 key_quote: "Style is not a look; it is a pattern of decisions."
