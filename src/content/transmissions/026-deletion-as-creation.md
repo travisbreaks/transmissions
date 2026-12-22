@@ -1,6 +1,8 @@
 ---
 title: "DELETION AS CREATION"
 date: 2025-01-01
+date_role: archive
+date_precision: month
 confidence: 84
 tags: ["process", "sonic"]
 key_quote: "Mastery isn't what you add; it's what you stop allowing."
