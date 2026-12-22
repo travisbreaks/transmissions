@@ -1,6 +1,8 @@
 ---
 title: "SHAPES OF THE INVISIBLE"
 date: 2025-11-01
+date_role: archive
+date_precision: month
 confidence: 68
 tags: ["systems", "worlds"]
 key_quote: "Perception is not the world; it is the story our nerves tell about it."
