@@ -1,6 +1,8 @@
 ---
 title: "THE MASK THAT THINKS"
 date: 2025-03-01
+date_role: archive
+date_precision: month
 confidence: 66
 tags: ["protocol", "self"]
 key_quote: "A mask is not a lie; it is a hypothesis."
