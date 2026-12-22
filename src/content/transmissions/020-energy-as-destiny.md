@@ -1,6 +1,8 @@
 ---
 title: "ENERGY AS DESTINY"
 date: 2024-10-01
+date_role: archive
+date_precision: month
 confidence: 80
 tags: ["systems"]
 key_quote: "Where the watts go, the future follows."
