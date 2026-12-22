@@ -1,6 +1,8 @@
 ---
 title: "DRAFTS THAT REFUSE TO DIE"
 date: 2025-08-01
+date_role: archive
+date_precision: month
 confidence: 81
 tags: ["process", "protocol"]
 key_quote: "Unfinished work is just commitment that ran out of nerve."
