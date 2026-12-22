@@ -43,9 +43,18 @@
       window.addEventListener(ev, function () { userScrolledAt = Date.now(); }, { passive: true });
     });
 
-    fetch('/transmissions/' + slug + '.timing.json')
+    var version = /[?&]v=(\d+)/.exec(audio.currentSrc || audio.src || '');
+    fetch('/transmissions/' + slug + '.timing.json' + (version ? '?v=' + version[1] : ''))
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-      .then(function (d) { words = (d && d.words) || []; if (words.length) init(); })
+      .then(function (d) {
+        // A word match alone cannot clear a private timing trial for a public reading.
+        // Legacy files predate these fields. A declared slug must belong to this page.
+        if (!d || (d.slug !== undefined && d.slug !== slug) ||
+            (d.review_required !== false &&
+              (d.review_required !== undefined || d.method === 'private local alignment trial'))) return;
+        words = d.words || [];
+        if (words.length) init();
+      })
       .catch(function () { /* no sidecar: normal player, no highlighting */ });
 
     function init() {
@@ -114,7 +123,7 @@
             stopped = child.textContent.trim() === 'narration:stop';
           } else if (child.nodeType === 3) {
             if (block && child.textContent) block.nodes.push(child);
-          } else if (child.nodeType === 1 && !child.matches('.listen-player, script, style')) {
+          } else if (child.nodeType === 1 && !child.matches('.listen-player, .narration-silent, script, style')) {
             if (child.tagName === 'P' && sourceLabel(child)) { stopped = true; break; }
             if (child.tagName === 'LI' && block) { ok = false; break; }
             var boundary = child.matches('p, h1, h2, h3, h4, h5, h6, li, br');

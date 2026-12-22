@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path, PurePosixPath
+import stat
 import sys
 from types import SimpleNamespace
 import unittest
@@ -64,6 +65,7 @@ class NarrationSafety(unittest.TestCase):
         self.synthetic = response({"audio_base64": "stub", "alignment": clock(BODY)})
         self.ledger = io.StringIO()
         self.dirs, self.ledgers = [], []
+        self.links = set()
         self.md = BODY
         self.stdout = io.StringIO()
 
@@ -79,6 +81,19 @@ class NarrationSafety(unittest.TestCase):
 
             is_file = exists
 
+            def iterdir(self):
+                return (self / name for name in set(me.files) | me.links)
+
+            def is_symlink(self):
+                return self.name in me.links
+
+            def lstat(self):
+                if self.is_symlink():
+                    return SimpleNamespace(st_mode=stat.S_IFLNK)
+                if not self.exists():
+                    raise FileNotFoundError(self.name)
+                return SimpleNamespace(st_mode=stat.S_IFREG, st_size=len(me.files[self.name]))
+
             def stat(self):
                 return SimpleNamespace(st_size=len(me.files[self.name]))
 
@@ -93,6 +108,10 @@ class NarrationSafety(unittest.TestCase):
             write_bytes = write_text
 
             def open(self, mode):
+                if mode in ("x", "xb"):
+                    if self.exists() or self.is_symlink():
+                        raise FileExistsError(self.name)
+                    return nullcontext(SimpleNamespace(write=self.write_text))
                 me.assertEqual((self.name, mode), ("narration-ledger.jsonl", "a"))
                 me.ledgers.append(str(self))
                 return nullcontext(me.ledger)
@@ -448,6 +467,146 @@ class NarrationSafety(unittest.TestCase):
     def quote(self):
         self.run_script("--plan-only")
         return self.stdout.getvalue().rsplit("plan: ", 1)[1].splitlines()[0]
+
+    def old_body(self, slot="body7", **kwargs):
+        self.texts[slot] = BODY
+        self.cached(slot, **kwargs)
+
+    def test_moved_pair_is_reused_in_place_at_zero_spend(self):
+        self.cached("intro")
+        self.cached("outro")
+        self.old_body()
+        before = self.files.copy()
+        plan = self.quote()
+        self.assertTrue(plan.startswith("0-"))
+        self.assertIn("reuse body0 from body7", self.stdout.getvalue())
+        self.assertFalse(self.dirs or self.ledgers)
+        self.run_script("--cache-only", "--expect-plan", plan)
+        self.assertEqual(self.files, before)
+        self.assertFalse(self.lookups or self.reads or self.posts or self.ledgers)
+        self.assertEqual(self.n.assemble.call_args.args[6], [self.n.take_paths(self.work, "body7", BODY)[0]])
+
+    def test_inserted_section_only_buys_the_insert(self):
+        old = ["old text " * 30 + str(i) for i in range(3)]
+        added = "added text " * 30 + "end."
+        self.md = "\n\n---\n\n".join([old[0], added, *old[1:]])
+        self.cached("intro")
+        self.cached("outro")
+        for i, text in enumerate(old):
+            self.texts[f"body{i}"] = text
+            self.cached(f"body{i}")
+        before = self.files.copy()
+        self.run_script("--section-chunks", "--plan-only")
+        quote = self.stdout.getvalue().rsplit("plan: ", 1)[1].splitlines()[0]
+        self.assertTrue(quote.startswith(f"{len(added)}-"))
+        self.assertEqual(self.files, before)
+        self.assertFalse(self.dirs or self.lookups or self.posts or self.reads or self.ledgers)
+        self.synthetic = response({"audio_base64": "stub", "alignment": clock(added)})
+        self.run_script("--section-chunks", "--expect-plan", quote)
+        self.assertEqual(self.posts, [added])
+        self.assertEqual(self.row()["attempted_tags"], ["body1"])
+        self.assertEqual(self.row()["chars_requested"], len(added))
+        self.assertEqual(self.row()["plan_id"], quote)
+        self.assertEqual(len(self.files), len(before) + 2)
+        self.assertTrue(before.items() <= self.files.items())
+        self.assertEqual([p.name.split("-")[0] for p in self.n.assemble.call_args.args[6]],
+                         ["body0", "body1", "body1", "body2"])
+        self.assertEqual(self.n.assemble.call_args.args[7], [clock(x) for x in [old[0], added, *old[1:]]])
+
+    def test_exact_slot_wins_and_partial_exact_pair_never_falls_through(self):
+        self.old_body()
+        self.old_body("body8")
+        self.cached("body0", timing=False)
+        with self.assertRaisesRegex(SystemExit, "incomplete"):
+            self.run_script()
+        self.cached("body0")
+        self.quote()
+        self.assertNotIn("reuse", self.stdout.getvalue())
+        self.assertFalse(self.posts or self.reads or self.lookups)
+
+    def test_ambiguous_or_damaged_moved_takes_block_the_whole_run(self):
+        for problem in ("competing", "audio", "timing", "invalid", "empty"):
+            with self.subTest(problem=problem):
+                self.files.clear()
+                self.old_body(audio=problem != "audio", timing=problem != "timing")
+                if problem == "competing":
+                    self.old_body("body8")
+                if problem == "invalid":
+                    self.files[next(n for n in self.files if n.endswith(".json"))] = json.dumps(clock("wrong"))
+                if problem == "empty":
+                    self.files[next(n for n in self.files if n.endswith(".mp3"))] = b""
+                before = self.files.copy()
+                with self.assertRaisesRegex(SystemExit, "ambiguous|damaged|incomplete|empty"):
+                    self.run_script()
+                self.assertEqual(self.files, before)
+        self.assertFalse(self.lookups or self.reads or self.posts or self.ledgers or self.dirs)
+
+    def test_no_cross_role_or_settings_reuse(self):
+        for setting in ("VOICE_ID", "MODEL_ID", "VOICE_SETTINGS", "OUTPUT_FORMAT"):
+            with self.subTest(setting=setting):
+                self.files.clear()
+                with patch.object(self.n, setting, "different"):
+                    self.old_body()
+                self.assertTrue(self.quote().startswith(f"{NEED}-"))
+        self.files.clear()
+        self.texts["body7"] = INTRO
+        self.cached("body7")
+        self.texts["intro"] = BODY
+        self.cached("intro")
+        self.assertTrue(self.quote().startswith(f"{NEED}-"))
+        self.assertFalse(self.lookups or self.reads or self.posts or self.ledgers or self.dirs)
+
+    def test_broken_and_existing_symlinks_refused(self):
+        for slot in ("body0", "body7"):
+            for suffix in (".mp3", ".alignment.json"):
+                for existing in (False, True):
+                    with self.subTest(slot=slot, suffix=suffix, existing=existing):
+                        self.files.clear()
+                        if existing:
+                            self.old_body(slot)
+                        self.links = {slot + "-" + self.n.cache_key(BODY) + suffix}
+                        with self.assertRaisesRegex(SystemExit, "unsafe cache"):
+                            self.run_script()
+        self.links = {"memory"}
+        with self.assertRaisesRegex(SystemExit, "symlinked work"):
+            self.run_script()
+        self.assertFalse(self.lookups or self.reads or self.posts or self.ledgers or self.dirs)
+
+    def test_moved_source_bound_before_and_during_run(self):
+        self.old_body()
+        quote = self.quote()
+        self.files.clear()
+        self.old_body("body8")
+        with self.assertRaisesRegex(SystemExit, "plan changed"):
+            self.run_script("--expect-plan", quote)
+        self.assertFalse(self.lookups or self.posts)
+        original = self.n.requests.post
+
+        def switch(*args, **kwargs):
+            self.files.clear()
+            self.old_body()
+            return original(*args, **kwargs)
+
+        self.n.requests.post = switch
+        with self.assertRaisesRegex(SystemExit, "unplanned"):
+            self.run_script()
+        self.assertEqual(self.posts, [INTRO])
+        self.assertEqual(self.row()["kind"], "failed-run")
+
+    def test_late_cache_entry_cannot_be_overwritten(self):
+        self.cached("intro")
+        original = self.n.requests.post
+
+        def race(*args, **kwargs):
+            self.old_body("body0", timing=False)
+            return original(*args, **kwargs)
+
+        self.n.requests.post = race
+        with self.assertRaises(FileExistsError):
+            self.run_script()
+        self.assertEqual(self.posts, [BODY])
+        self.assertEqual(self.row()["kind"], "failed-run")
+        self.assertEqual(self.files["body0-" + self.n.cache_key(BODY) + ".mp3"], b"mock")
 
     def test_bound_quote_is_recorded(self):
         quote = self.quote()

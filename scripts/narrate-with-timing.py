@@ -20,6 +20,8 @@ Credit discipline: every TTS chunk is cached in --work-dir keyed by a hash of
 its text and voice settings. Reuse complete pairs. Verify any ambiguous or
 interrupted request in account history before authorizing a subsequent run.
 Add --plan-only to inspect the cache and quote without writing or connecting.
+An unchanged body section can reuse its original files after a position change.
+The quote identifies moved takes. Resolve any ambiguous matches before proceeding.
 For an approved quote, --expect-plan ID refuses changed wording, voice settings,
 reserve or missing sections before looking up credentials. An ID does not
 authorize spending or certify a cached performance.
@@ -101,6 +103,8 @@ def strip_furniture_blocks(text: str) -> str:
     A block that never balances is left in place with a warning rather than
     consumed to end of file. A bare <blockquote> (no class) is prose, not
     furniture, and is not touched here. Fixtures: scripts/test-narration-extract.py."""
+    # Explicit, text-only inline decoration has no spoken word (053).
+    text = re.sub(r'<span class="narration-silent">[^<>\n]*</span>', "", text)
     lines = text.split("\n")
     out, i = [], 0
     while i < len(lines):
@@ -336,16 +340,53 @@ def take_paths(work: Path, tag: str, text: str):
     return work / f"{name}.mp3", work / f"{name}.alignment.json"
 
 
-def cached_take(work: Path, tag: str, text: str, want_alignment: bool):
-    """Use the same checks at quote time and at reuse. Never replace a partial take."""
-    mp3, alj = take_paths(work, tag, text)
-    audio = mp3.exists()
-    if want_alignment and audio != alj.exists():
-        sys.exit(f"{tag}: incomplete cached pair, inspect before replacing")
-    if not audio:
-        return None
+def cached_size(path: Path):
+    """Return None only for a missing file. Reject links (including broken ones) and devices."""
+    import stat
     try:
-        if not mp3.stat().st_size:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        sys.exit(f"{path.name}: unsafe cache entry, expected a regular file")
+    return info.st_size
+
+
+def moved_body(work: Path, tag: str, text: str):
+    """Find one source slot in this work directory, never a neighboring essay.
+
+    Look for either half of a pair so a partial take cannot silently turn into
+    a new purchase. The hash includes the entire text and request settings.
+    """
+    pattern = re.compile(rf"(body[0-9]+)-{cache_key(text)}\.(?:mp3|alignment\.json)")
+    try:
+        slots = {m[1] for p in work.iterdir() if (m := pattern.fullmatch(p.name))}
+    except FileNotFoundError:
+        return None
+    if len(slots) > 1:
+        sys.exit(f"{tag}: ambiguous cached takes {', '.join(sorted(slots))}, inspect before continuing")
+    return next(iter(slots), None)
+
+
+def cached_take(work: Path, tag: str, text: str, want_alignment: bool):
+    """Prefer the exact slot, then a unique moved body. Validate either before reuse."""
+    if work.is_symlink():
+        sys.exit("refusing a symlinked work directory")
+    mp3, alj = take_paths(work, tag, text)
+    audio = cached_size(mp3)
+    timing = cached_size(alj) if want_alignment else None
+    if audio is None and timing is None:
+        if not want_alignment or not re.fullmatch(r"body[0-9]+", tag):
+            return None
+        source = moved_body(work, tag, text)
+        if source is None:
+            return None
+        mp3, alj = take_paths(work, source, text)
+        audio, timing = cached_size(mp3), cached_size(alj)
+    if audio is None or (want_alignment and timing is None):
+        sys.exit(f"{tag}: incomplete cached pair, inspect before replacing")
+    try:
+        if not audio:
             sys.exit(f"{tag}: empty cached file, inspect before continuing")
         align = json.loads(alj.read_text()) if want_alignment else None
     except (OSError, ValueError):
@@ -355,9 +396,12 @@ def cached_take(work: Path, tag: str, text: str, want_alignment: bool):
     return mp3, align
 
 
-def tts(text: str, key: str, work: Path, tag: str, want_alignment: bool, *, plan, attempted):
+def tts(text: str, key: str, work: Path, tag: str, want_alignment: bool, *, plan, attempted,
+        expected_take=None):
     """Read the cache or try a preflighted chunk exactly once in this run."""
     cached = cached_take(work, tag, text, want_alignment)
+    if expected_take is not None and (not cached or cached[0] != expected_take):
+        sys.exit(f"{tag}: quoted take changed, unplanned substitution or purchase refused")
     if cached:
         print(f"  [cache] {tag} ({len(text)} chars)")
         return cached
@@ -374,12 +418,18 @@ def tts(text: str, key: str, work: Path, tag: str, want_alignment: bool, *, plan
     if r.status_code != 200:
         sys.exit(f"TTS failed for {tag}: HTTP {r.status_code}")
     data = r.json()
-    mp3.write_bytes(base64.b64decode(data["audio_base64"]))
+    # Never overwrite a cache entry or follow a file link that appeared during the request.
+    if work.is_symlink() or (want_alignment and cached_size(alj) is not None):
+        sys.exit(f"{tag}: cache changed during request, inspect before continuing")
+    payload = base64.b64decode(data["audio_base64"])
+    with mp3.open("xb") as f:
+        f.write(payload)
     align = data.get("alignment")
     if want_alignment:
         if align is None:
             sys.exit(f"{tag}: no alignment in response (model {MODEL_ID})")
-        alj.write_text(json.dumps(align))
+        with alj.open("x") as f:
+            f.write(json.dumps(align))
         # Keep the response for inspection. Do not buy the next section
         # if the section just received would disable highlighting.
         validate_timing(text, align, tag)
@@ -506,8 +556,17 @@ def main():
     takes = [("intro", intro_text, False)]
     takes.extend((f"body{i}", ch, True) for i, ch in enumerate(chunks))
     takes.append(("outro", outro_text, False))
-    missing = [(tag, text) for tag, text, aligned in takes
-               if cached_take(work, tag, text, aligned) is None]
+    missing, selected, moved = [], {}, {}
+    for tag, text, aligned in takes:
+        cached = cached_take(work, tag, text, aligned)
+        if cached is None:
+            missing.append((tag, text))
+        else:
+            selected[tag] = cached[0]
+            source = cached[0].name.partition("-")[0]
+            if source != tag:
+                moved[tag] = source
+                print(f"  reuse {tag} from {source}")
     plan = frozenset(missing)
     need = sum(len(t) for _, t in missing)
     print(f"estimated: {len(missing)} chunk(s), {need} chars"
@@ -516,6 +575,8 @@ def main():
     # Include the exact request settings and cache misses in section order.
     identity = [args.slug, args.reserve, VOICE_ID, MODEL_ID, VOICE_SETTINGS, OUTPUT_FORMAT,
                 [(tag, text, (tag, text) in plan) for tag, text, _ in takes]]
+    if moved:
+        identity.append(moved)
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     plan_id = f"{need}-{digest[:24]}"
     print(f"plan: {plan_id}")
@@ -561,7 +622,8 @@ def main():
         import time
         if (tag, text) in plan and time.time() >= q0["next_character_count_reset_unix"]:
             sys.exit("quota period changed, refusing the remaining requests")
-        return tts(text, key, work, tag, aligned, plan=plan, attempted=attempted)
+        return tts(text, key, work, tag, aligned, plan=plan, attempted=attempted,
+                   expected_take=selected.get(tag))
 
     def counts():
         return {"plan_id": plan_id, "chunks_planned": len(plan), "chars_planned": need, "reserve": args.reserve,

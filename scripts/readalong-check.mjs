@@ -170,7 +170,7 @@ function contentFromBuiltPage(html) {
 }
 
 // ---------- run one case ----------
-async function runCase(label, contentEl, sidecarWords, expectAccept) {
+async function runCase(label, contentEl, sidecarWords, expectAccept, metadata = {}, route = label) {
   const ps = contentEl.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li').filter((p) => !p.closest('.listen-player'))
   const before = ps.map((p) => p.textContent)
   const audio = { paused: true, currentTime: 0, addEventListener() {} }
@@ -178,9 +178,9 @@ async function runCase(label, contentEl, sidecarWords, expectAccept) {
   const warnings = []
   const fakeConsole = { warn: (...a) => warnings.push(a.join(' ')), log() {}, error() {} }
   const windowStub = { addEventListener() {}, matchMedia: () => ({ matches: false }), innerHeight: 800 }
-  const fetchStub = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ version: 1, words: sidecarWords }) })
+  const fetchStub = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ version: 1, ...metadata, words: sidecarWords }) })
   const fn = new Function('document', 'window', 'location', 'fetch', 'NodeFilter', 'requestAnimationFrame', 'console', SCRIPT)
-  fn(document, windowStub, { pathname: '/transmissions/' + label + '/' }, fetchStub, { SHOW_TEXT: 4 }, () => {}, fakeConsole)
+  fn(document, windowStub, { pathname: '/transmissions/' + route + '/' }, fetchStub, { SHOW_TEXT: 4 }, () => {}, fakeConsole)
   for (let k = 0; k < 5; k++) await new Promise((r) => setImmediate(r))
   const after = ps.map((p) => p.textContent)
   const preserved = before.every((b, i) => b === after[i])
@@ -206,14 +206,17 @@ for (const started of [false, true]) {
   const content = parseHtml('<div class="content"><p>The <em>last</em> word.</p></div>').childNodes[0]
   const handlers = {}, frames = []
   const audio = {
-    paused: !started, currentTime: 0,
+    paused: !started, currentTime: 0, src: started ? '/clock.mp3?v=3' : '/clock.mp3',
     addEventListener(key, fn) { handlers[key] = fn }
   }
   const words = [{ w: 'The', s: 1, e: 1.5 }, { w: 'last', s: 2, e: 2.5 }, { w: 'word.', s: 3, e: 4 }]
   const execute = new Function('document', 'window', 'location', 'fetch', 'requestAnimationFrame', SCRIPT)
   execute(makeDocument(content, audio),
     { addEventListener() {}, matchMedia: () => ({ matches: true }) },
-    { pathname: '/clock/' }, async () => ({ ok: true, json: async () => ({ words }) }),
+    { pathname: '/clock/' }, async url => {
+      assert.equal(url, '/transmissions/clock.timing.json' + (started ? '?v=3' : ''))
+      return { ok: true, json: async () => ({ words }) }
+    },
     fn => frames.push(fn))
   await new Promise(r => setImmediate(r))
   assert.equal(frames.length, Number(started))
@@ -258,6 +261,7 @@ for (const started of [false, true]) {
 }
 
 // synthetic cases
+await check('silent decoration', parseHtml('<div class="content"><p>Egger <span class="narration-silent">🦞</span> filed.</p></div>').childNodes[0], toWords('Egger filed.'), true)
 await check('matching', parseHtml('<div class="content"><p>Keep every word.</p></div>').childNodes[0], toWords('Keep every word.'), true)
 await check('mismatching', parseHtml('<div class="content"><p>Keep every word.</p></div>').childNodes[0], toWords('Keep different word.'), false)
 await check('inline-link-punctuation', parseHtml('<div class="content"><p>See <a href="/x">Rocket</a>. Then <em>more</em> text.</p></div>').childNodes[0], toWords('See Rocket. Then more text.'), true)
@@ -361,9 +365,55 @@ const contiguous = toWords('First second last.')
 contiguous[0].e = contiguous[1].s
 await check('timing:touching-intervals', parseHtml(clocks).childNodes[0], contiguous, true)
 
+// Identical words can belong to an unreviewed trial or a different edition.
+for (const [label, meta, lights] of [
+  ['legacy', {}, true],
+  ['correct-page', { slug: 'page' }, true],
+  ['wrong-page', { slug: 'other' }, false],
+  ['review', { review_required: true }, false],
+  ['invalid-review', { review_required: 'false' }, false],
+  ['null-review', { review_required: null }, false],
+  ['private-marker', { method: 'private local alignment trial' }, false],
+  ['cleared', { review_required: false }, true],
+]) {
+  await check('status:' + label, parseHtml(clocks).childNodes[0], contiguous, lights, meta, 'page')
+}
+
 // Check in both directions. The intersection alone hides an orphan sidecar.
 const dist = path.join(ROOT, 'dist')
 const pub = path.join(ROOT, 'public')
+// Release stages dist/. Inspect the actual copies before checking the word mapping.
+function timingNames(folder, prefix = '') {
+  if (!existsSync(folder)) return []
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const relative = prefix + entry.name
+    if (entry.isDirectory()) return timingNames(path.join(folder, entry.name), relative + '/')
+    return entry.name.endsWith('.timing.json') ? [relative] : []
+  })
+}
+function pendingReview(d) {
+  return d.review_required !== false &&
+    (d.review_required !== undefined || d.method === 'private local alignment trial')
+}
+const input = new Set(timingNames(pub))
+const output = new Set(timingNames(dist))
+for (const name of new Set([...input, ...output])) {
+  if (name.includes('/') || !input.has(name) || !output.has(name)) {
+    failures++
+    console.log('FAIL inventory:' + name + ': expected a top-level timing file in both public and dist')
+    continue
+  }
+  const built = readFileSync(path.join(dist, name))
+  if (!built.equals(readFileSync(path.join(pub, name)))) {
+    failures++
+    console.log('FAIL bytes:' + name + ': built timing differs from public')
+  }
+  const d = JSON.parse(built)
+  if (pendingReview(d)) {
+    failures++
+    console.log('FAIL review:' + name + ': timing still awaits review')
+  }
+}
 const slugs = existsSync(dist) ? readdirSync(dist).filter((d) => existsSync(path.join(dist, d, 'index.html')) && existsSync(path.join(pub, d + '.timing.json'))) : []
 for (const name of readdirSync(pub).filter((f) => f.endsWith('.timing.json'))) {
   const slug = name.slice(0, -'.timing.json'.length)
@@ -386,9 +436,25 @@ if (!slugs.length) { failures++; console.log('FAIL no dist/<slug>/index.html + p
 for (const slug of slugs) {
   const html = readFileSync(path.join(dist, slug, 'index.html'), 'utf8')
   const sidecar = JSON.parse(readFileSync(path.join(pub, slug + '.timing.json'), 'utf8'))
+  // The synthetic DOM provides a fake player. Verify what the builder actually put
+  // on this page, including the exact version of the inline highlighting script.
+  const scripts = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g), m => m[1].trim())
+  const markup = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, '')
+  const players = (markup.match(/<audio\b[^>]*>/g) || []).filter(tag => /\sid="listen-audio"/.test(tag))
+  const src = players[0]?.match(/\ssrc="([^"]+)"/)?.[1]
+  if (scripts.filter(s => s === SCRIPT.trim()).length !== 1) {
+    failures++
+    console.log('FAIL script:' + slug + ': expected the current read-along script exactly once')
+  }
+  if (players.length !== 1 || !src || new URL(src, 'https://travisbreaks.org').pathname !== '/transmissions/' + slug + '.mp3') {
+    failures++
+    console.log('FAIL recording:' + slug + ': check the player and recording address')
+  }
   const exempt = unsupported.has(slug)
-  await check('live:' + slug + (exempt ? ' (documented unsupported experiment: preservation only)' : ''), contentFromBuiltPage(html), sidecar.words, exempt ? null : true)
-  if (sidecar.slug && sidecar.slug !== slug) { failures++; console.log(`FAIL identity:${slug}: sidecar declares slug ${JSON.stringify(sidecar.slug)}`) }
+  const wrongPage = sidecar.slug !== undefined && sidecar.slug !== slug
+  const expected = pendingReview(sidecar) || wrongPage ? false : exempt ? null : true
+  await check('live:' + slug + (exempt ? ' (documented unsupported experiment: preservation only)' : ''), contentFromBuiltPage(html), sidecar.words, expected, sidecar, slug)
+  if (wrongPage) { failures++; console.log(`FAIL identity:${slug}: sidecar declares slug ${JSON.stringify(sidecar.slug)}`) }
 }
 
 // extractor parity: sidecar tokens vs the narration extractor's token stream
