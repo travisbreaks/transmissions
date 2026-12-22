@@ -1,6 +1,8 @@
 ---
 title: "RISK MODELS FOR HUMANS"
 date: 2025-07-01
+date_role: archive
+date_precision: month
 confidence: 74
 tags: ["signal", "systems"]
 key_quote: "Trust isn't free; you're paying with time and nervous system."
