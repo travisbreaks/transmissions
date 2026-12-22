@@ -1,6 +1,8 @@
 ---
 title: "FIELD NOTES FROM THE LIMINAL"
 date: 2025-06-01
+date_role: archive
+date_precision: month
 confidence: 66
 tags: ["self", "worlds"]
 key_quote: "The chrysalis is not a pause; it is a workshop."
