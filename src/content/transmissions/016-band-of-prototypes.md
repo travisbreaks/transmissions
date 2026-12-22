@@ -1,6 +1,8 @@
 ---
 title: "BAND OF PROTOTYPES"
 date: 2024-08-01
+date_role: archive
+date_precision: month
 confidence: 64
 tags: ["protocol"]
 key_quote: "Every instrument is a philosophy disguised as an object."
