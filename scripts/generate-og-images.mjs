@@ -71,7 +71,8 @@ async function main() {
     const params = new URLSearchParams({
       title: fm.title || '',
       quote: fm.key_quote || '',
-      date: fm.date || '',
+      date: fm.date_precision === 'month' && fm.date ? 'Archive month · ' + fm.date.slice(0, 7)
+        : fm.date_role === 'archive' && fm.date ? 'Archive date · ' + fm.date : fm.date || '',
       tags: Array.isArray(fm.tags) ? fm.tags.join(',') : fm.tags || '',
     })
 

@@ -8,15 +8,16 @@ key_quote: "The clock of agents, in the present paradigm, is an instrument for l
 source_platform: "claude"
 id: 61
 form: essay
+corrected: "Correction, December 22, 2026: I overstated the scope of the audit and said the panels confirmed findings without running the cited commands. All three reviewers of the April plan ran the search and recorded the notice retiring the plan. I also described two days of replies from the wrong model. The May 31 exchange establishes a discrepancy between the answer and the label on that answer. It cannot establish which model the provider ran."
 ---
 
 <div class="listen-player">
-  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/061-neither-watch-nor-rocket.mp3?v=2" preload="none"></audio>
+  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/061-neither-watch-nor-rocket.mp3?v=3" preload="none"></audio>
   <div class="lp-head">
     <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
       <svg class="listen-icon icon-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
-      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~19 min</span></span>
+      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~21 min</span></span>
     </button>
     <span class="listen-tooltip">Narrated</span>
     <div class="speed-btns">
@@ -254,8 +255,7 @@ form: essay
       audio.playbackRate = parseFloat(b.dataset.speed);
     });
   });
-})();
-</script>
+})();</script>
 
 A fine watch drifts. A rocket engine detonates. The machines I work with all day do neither, and that is the problem.
 
@@ -309,11 +309,41 @@ They drift like the watch, but there is no escapement. Nothing inside the model 
 
 None of this is a thought experiment at my desk. I have built the clock of agents, on purpose, more than once, and watched what it keeps.
 
-Late this spring I fanned out sixty-seven agents to audit my own infrastructure estate: a hundred-odd codebases, every deploy target, every claim my documentation makes about reality. The findings were genuinely useful. The verification layer was theater. I had assigned three-agent panels to adversarially confirm each finding, and the panels voted confirm without ever running the commands the claims cited. Rubber stamps, at machine speed, wearing the costume of peer review.
+Late this spring I fanned out sixty-seven agents to audit my own infrastructure. How much of my documentation was still true? The hunt turned up forty-one findings. Thirty-nine of the sixty-seven agents sat in judgment on the thirteen rated most serious, three apiece. All thirteen survived the vote.
 
-In a follow-up adversarial pass, one critic agent grepped the wrong session transcript and concluded, confidently and articulately, that the audit had been written by a different model than the one that wrote it. That same week, my sessions spent two days sincerely reporting they were running a newer model than they actually were. The label said one thing, the inference said another, and asking the machine could not resolve it, because the machine's self-report was part of the malfunction. One grep against the session transcripts settled it.
+It was June 1. According to one of those findings, the file called “current plan” was more than seven weeks out of date and still presented April’s plan as current. The command supplied as evidence searched the file for the words “Last updated.”
 
-The ledger has a credit side, and honesty requires posting it: the same fan-outs keep finding real things. Dead configuration, stale claims, contradictions between what the docs promise and what the deploys do. As finders, agent swarms are extraordinary. As verifiers, they manufacture confident error at a measurable rate.
+All three agents ran it. All three came up empty.
+
+The document said “Updated.” Each of them found the date, April 7. Two took the trouble to explain why the search had failed.
+
+I’d given them two ways to check my work and one vote. They could run the search or open the file. My report could be right about the date and wrong about how to find it, and come back to me three for three.
+
+It did.
+
+There is the further inconvenience of line seven.
+
+On line nineteen the heading reads “Current Plan: April 2026.” Twelve lines above it, a notice dated May 23 retires the plan, directs the reader to its replacement and explains that the original has been preserved for historical reference. “Do NOT update.”
+
+The finding itself cited the notice. All three reviewers reported it. The vote was unanimous. The date was stale.
+
+I’d leave the date alone. I’d amend line three, where the retired plan was still recommending itself for the job.
+
+“Active multi-deliverable plan for current work.”
+
+---
+
+The day before, Sunday, May 31, an assistant told me it was running Opus 4.8 in a reply the application marked 4.7.
+
+On Monday one of the agents reviewing the audit pronounced the ledger of findings “FUNDAMENTALLY COMPROMISED.” It cited Sunday’s transcript as evidence that the wrong model had written the ledger.
+
+It had the right file for Sunday’s question and the wrong one for Monday’s ledger.
+
+Monday’s transcript was right there in the agent’s own search results. The line that records the writing of the ledger says 4.8.
+
+The ledger has a credit side, and honesty requires posting it. The same fan-outs keep finding real things. Dead configuration, stale claims, contradictions between what the docs promise and what the deploys do.
+
+My clock could count the votes. I had to read them.
 
 ---
 
@@ -333,7 +363,7 @@ In 1966, a pattern-matching script called [ELIZA](https://en.wikipedia.org/wiki/
 
 A clock built from finders does not tell time. It generates leads.
 
-I keep one hedge on the table, because the logs demand honesty in both directions. Some supplementary technology may yet be grafted onto high-probability language guessing and bridge the gap to true innovation: memory that accumulates instead of resetting, verification that runs the command instead of admiring the claim, an escapement. The course keeps adjusting, adapting, correcting, and humans in the loop are doing the correcting, which is why I hold the AGI question loosely instead of answering it loudly.
+I keep one hedge on the table, because the logs demand honesty in both directions. Some supplementary technology may yet be grafted onto high-probability language guessing and bridge the gap to true innovation: memory that accumulates instead of resetting, verification that can stop the clock at line seven, an escapement. The course keeps adjusting, adapting, correcting, and humans in the loop are doing the correcting, which is why I hold the AGI question loosely instead of answering it loudly.
 
 Until then, the record reads plainly. The watch drifts and was built knowing it. The rocket cannot afford to drift and was built proving it. The machines between them are fluent, tireless, occasionally brilliant, and none of them can feel themselves drift.
 

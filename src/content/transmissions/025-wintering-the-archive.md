@@ -1,6 +1,8 @@
 ---
 title: "WINTERING THE ARCHIVE"
 date: 2025-01-01
+date_role: archive
+date_precision: month
 confidence: 85
 tags: ["process", "systems"]
 key_quote: "Not everything deserves backup."

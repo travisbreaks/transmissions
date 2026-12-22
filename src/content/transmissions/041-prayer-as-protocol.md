@@ -1,6 +1,8 @@
 ---
 title: "PRAYER AS PROTOCOL"
 date: 2025-09-01
+date_role: archive
+date_precision: month
 confidence: 67
 tags: ["process", "void"]
 key_quote: "If you can't specify what you're asking for, don't blame the silence."

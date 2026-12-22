@@ -531,11 +531,15 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   });
 
   // Preload next audio clip
+  const prefetched = new Set();
   function preloadAudio(filename) {
     if (!audioEnabled || !filename) return;
+    const href = clipUrl(filename);
+    if (prefetched.has(href)) return;
+    prefetched.add(href);
     const link = document.createElement('link');
     link.rel = 'prefetch';
-    link.href = clipUrl(filename);
+    link.href = href;
     link.as = 'fetch';
     document.head.appendChild(link);
   }
@@ -610,11 +614,6 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   async function typeMessage(speaker, text, preDelay, msg) {
     await playback.ready();
 
-    // Clear pending state: narration activates at this message
-    if (audioPending) {
-      setAudioState(true, false);
-    }
-
     const meta = SPEAKER_META[speaker] || { display: speaker.toUpperCase(), model: '', css: speaker };
     const cssClass = meta.css || speaker;
 
@@ -635,6 +634,12 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     }
 
     await playback.ready();
+
+    // Honor a request made while the dots were showing. Once printing starts,
+    // turning narration on waits for the next line so it never jumps in mid-word.
+    if (audioPending) {
+      setAudioState(true, false);
+    }
 
     const msgEl = document.createElement('div');
     msgEl.className = 'term-msg';

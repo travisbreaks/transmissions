@@ -17,6 +17,9 @@ spec = importlib.util.spec_from_file_location("nwt", Path(__file__).with_name("n
 nwt = importlib.util.module_from_spec(spec); spec.loader.exec_module(nwt)
 
 CASES = [
+    ("unspoken inline decoration, surrounding text preserved",
+     'Egger <span class="narration-silent">🦞</span> filed. <span>Keep me.</span>',
+     ["Egger filed. Keep me."]),
     ("simple column-0 block",
      "Before.\n\n<div class=\"card\">\nPromo.\n</div>\n\nAfter.\n",
      ["Before.", "After."]),

@@ -1,6 +1,8 @@
 ---
 title: "ARCHITECTURE OF POSSIBILITY"
 date: 2025-12-01
+date_role: archive
+date_precision: month
 confidence: 71
 tags: ["self", "signal", "worlds"]
 key_quote: "You are the architect of what you will allow to count as real."

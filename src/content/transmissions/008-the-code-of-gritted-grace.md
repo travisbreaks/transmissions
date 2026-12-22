@@ -1,6 +1,8 @@
 ---
 title: "THE CODE OF GRITTED GRACE"
 date: 2024-04-01
+date_role: archive
+date_precision: month
 confidence: 71
 tags: ["process", "worlds"]
 key_quote: "Mercy is the refusal to abandon the difficult."

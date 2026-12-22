@@ -1,6 +1,8 @@
 ---
 title: "CO-AUTHORED CONSCIOUSNESS"
 date: 2024-12-01
+date_role: archive
+date_precision: month
 confidence: 61
 tags: ["signal", "void"]
 key_quote: "If the thinking happens across both of us, who gets the epiphany credit?"

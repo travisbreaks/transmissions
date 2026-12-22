@@ -1,6 +1,8 @@
 ---
 title: "LATENT SPACE CARTOGRAPHY"
 date: 2025-05-01
+date_role: archive
+date_precision: month
 confidence: 74
 tags: ["signal", "systems"]
 key_quote: "You don't fight the bias; you surf it."

@@ -1,6 +1,8 @@
 ---
 title: "CONTROL WITHOUT CONQUEST"
 date: 2024-11-01
+date_role: archive
+date_precision: month
 confidence: 74
 tags: ["protocol", "systems"]
 key_quote: "The cleanest victory leaves the other person more themselves, not less."

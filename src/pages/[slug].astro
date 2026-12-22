@@ -5,8 +5,8 @@ import SEOHead from '../components/SEOHead.astro'
 import EmailCapture from '../components/EmailCapture.astro'
 import ReadAlong from '../components/ReadAlong.astro'
 import FloatingPlayer from '../components/FloatingPlayer.astro'
-import { published } from '../lib/published'
-import { proseWordCount, readMinutes } from '../lib/prose'
+import { published, publicationDate } from '../lib/published'
+import { cleanProse, proseWordCount, readMinutes } from '../lib/prose'
 import terminalPlayback from '../lib/terminal-playback.js?raw'
 
 export async function getStaticPaths() {
@@ -36,11 +36,7 @@ const backLabelFull = isTerminal ? 'BACK TO TERMINAL' : 'BACK TO ARCHIVE'
 // Auto-generate description from body for posts that lack an explicit one
 function generateDescription(body: string | undefined, keyQuote: string): string {
   if (!body) return keyQuote
-  const clean = body
-    .replace(/^---[\s\S]*?---/m, '')
-    .replace(/[#*_`\[\]]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  const clean = cleanProse(body)
   if (!clean) return keyQuote
   if (clean.length <= 155) return clean
   const cut = clean.substring(0, 155)
@@ -53,14 +49,21 @@ function generateDescription(body: string | undefined, keyQuote: string): string
 
 const description = entry.data.description || generateDescription(entry.body, entry.data.key_quote)
 
+const monthOnly = entry.data.date_precision === 'month'
 const formattedDate = entry.data.date.toLocaleDateString('en-US', {
   timeZone: 'UTC',
   year: 'numeric',
   month: 'long',
-  day: 'numeric',
+  day: monthOnly ? undefined : 'numeric',
 })
 
-const isoDate = entry.data.date.toISOString().split('T')[0]
+const isoDate = entry.data.date.toISOString().slice(0, monthOnly ? 7 : 10)
+
+const archiveDate = monthOnly || entry.data.date_role === 'archive'
+const publishedOn = publicationDate(entry.data)
+const citationDate = publishedOn
+  ? publishedOn.toLocaleDateString('en-US', { timeZone: 'UTC', dateStyle: 'long' })
+  : (monthOnly ? 'archive month ' : 'archive date ') + formattedDate
 
 // Match the archive's prose estimates. Interactive replays have no reading time.
 const wordCount = hasTerminalPlayer ? undefined : proseWordCount(entry.body ?? '')
@@ -74,9 +77,9 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     description={description}
     url={articleUrl}
     type="article"
-    datePublished={isoDate}
+    datePublished={publishedOn?.toISOString().split('T')[0]}
     tags={entry.data.tags}
-    image={`https://assets.travisbreaks.com/transmissions/og/${entry.slug}-og.png`}
+    image={`https://assets.travisbreaks.com/transmissions/og/${entry.slug}-og.png${archiveDate ? "?v=20261222" : ""}`}
     wordCount={wordCount}
     readTime={readTime}
   />
@@ -90,7 +93,7 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     <!-- Header -->
     <header class="transmission-header">
       <div class="meta-line font-code">
-        <time datetime={isoDate}>{formattedDate}</time>
+        <time datetime={isoDate}>{monthOnly ? 'Archive month · ' : archiveDate ? 'Archive date · ' : ''}{formattedDate}</time>
         <span class="meta-sep">&middot;</span>
         <span>{hasTerminalPlayer ? 'interactive terminal' : `${readTime} min read`}</span>
       </div>
@@ -146,7 +149,7 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     {references.some(ref => ref.kind === 'citation') && caseHeadings.length > 0 && (
       <details class="citation-notes font-body">
         <summary>Cite this transmission</summary>
-        <p>Travis Bonnet. <cite><a href={articleUrl}>{entry.data.title}</a></cite>. Transmission {String(entry.data.id).padStart(3, '0')}, {formattedDate}.</p>
+        <p>Travis Bonnet. <cite><a href={articleUrl}>{entry.data.title}</a></cite>. Transmission {String(entry.data.id).padStart(3, '0')}, {citationDate}.</p>
         <ul>
           {caseHeadings.map(heading => <li><a href={`${articleUrl}#${heading.slug}`}>{heading.text}</a></li>)}
         </ul>

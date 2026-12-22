@@ -1,6 +1,8 @@
 ---
 title: "SOMATIC DEBUGGING"
 date: 2024-06-01
+date_role: archive
+date_precision: month
 confidence: 86
 tags: ["process", "systems", "void"]
 key_quote: "Before you call it a spiritual crisis, check your electrolytes."

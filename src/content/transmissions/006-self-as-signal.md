@@ -1,6 +1,8 @@
 ---
 title: "SELF AS SIGNAL"
 date: 2024-03-01
+date_role: archive
+date_precision: month
 confidence: 78
 tags: ["self"]
 key_quote: "We are not who we are; we are what we transmit."
@@ -8,6 +10,7 @@ source_platform: "chatgpt"
 source_id: "684e6ec1-f98c-8010-87b1-7d952079b216"
 id: 6
 form: essay
+note: "December 22, 2026. The March 2024 date on this entry comes from an earlier arrangement of the archive. The original outline places Self as Signal in October 2025. I wrote the essay in March 2026."
 ---
 
 We are not who we are. We are what we transmit.

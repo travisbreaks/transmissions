@@ -1,6 +1,8 @@
 ---
 title: "PRACTICES OF RESONANCE"
 date: 2025-10-01
+date_role: archive
+date_precision: month
 confidence: 76
 tags: ["process", "sonic", "systems", "void"]
 key_quote: "Discipline is just frequency selection."

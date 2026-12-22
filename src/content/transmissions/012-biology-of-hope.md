@@ -1,6 +1,8 @@
 ---
 title: "BIOLOGY OF HOPE"
 date: 2024-06-01
+date_role: archive
+date_precision: month
 confidence: 82
 tags: ["systems"]
 key_quote: "Hope is not emotional; it is biochemical."

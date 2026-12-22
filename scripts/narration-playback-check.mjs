@@ -68,8 +68,7 @@ async function check(html, slug) {
   const floating = byId('fp-btn')
   const handler = page.getAttribute('onclick')
   assert.match(handler, /^\s*lpToggle\(\);?\s*$/)
-  const label = slug.startsWith('060-')
-    ? 'Play earlier narration, before the September 16 text correction' : 'Play narration'
+  const label = 'Play narration'
   assert.equal(page.getAttribute('aria-label'), label)
 
   let plays = 0

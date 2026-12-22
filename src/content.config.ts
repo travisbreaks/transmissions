@@ -6,6 +6,10 @@ const transmissions = defineCollection({
     title: z.string(),
     description: z.string().optional(),
     date: z.coerce.date(),
+    // Incident day can differ from first publication. A local commit is not a release receipt.
+    date_role: z.literal('archive').optional(),
+    date_precision: z.enum(['day', 'month']).optional(),
+    published_date: z.union([z.date(), z.string().date().transform(day => new Date(day))]).optional(),
     // Legacy editorial rating. Keep existing values without displaying them or
     // requiring a rating for new entries.
     confidence: z.number().min(0).max(100).optional(),

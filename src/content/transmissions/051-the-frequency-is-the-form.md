@@ -1,21 +1,25 @@
 ---
 title: "THE FREQUENCY IS THE FORM"
 date: 2026-01-07
+date_role: archive
 confidence: 96
 tags: ["sonic", "process", "systems"]
 key_quote: "The creature is not animated. It is listening."
 source_platform: "chatgpt"
 id: 51
 form: essay
+corrected: "Correction, September 17, 2026: this piece described heat as a weighted total of the three bands, its behavioral stages as gates at 0.3 and 0.7, and it repeated the 0.94 per-frame decay withdrawn in 049 and 050. The implementation averages the three bands, its shove and shake gates ramp from 0.2 and 0.5, and the decay figure appears in no tracked build. A claim that another transmission's mixing-board figure was literal has been scoped to the mapping it describes. The sentences now match the implementation."
+source_notes:
+  - text: "December 22, 2026. The settings in this edition come from the February 2026 build of Anemone Chorales. They describe that implementation. The bass swells the tentacles. The spherical base moves with them. I corrected the frequency ranges, the description of the flash and the distinction between shake and jitter. The September correction appears here with this update."
 ---
 
 <div class="listen-player">
-  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/051-the-frequency-is-the-form.mp3" preload="none"></audio>
+  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/051-the-frequency-is-the-form.mp3?v=2" preload="none"></audio>
   <div class="lp-head">
     <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
       <svg class="listen-icon icon-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
-      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~13 min</span></span>
+      <span class="listen-meta"><span>Listen</span><span class="listen-sep"> · </span><span class="listen-dur">~12 min</span></span>
     </button>
     <span class="listen-tooltip">Narrated</span>
     <div class="speed-btns">
@@ -253,8 +257,7 @@ form: essay
       audio.playbackRate = parseFloat(b.dataset.speed);
     });
   });
-})();
-</script>
+})();</script>
 
 The creature is not animated. It is listening.
 
@@ -262,73 +265,73 @@ That sentence contains the entire architecture of audio-reactive design, and the
 
 ---
 
-The anemone project started as a technical question: can a Three.js geometry respond to music in a way that feels biological rather than mechanical? The answer required solving a signal processing problem first and a rendering problem second.
+The anemone starts with a question. Can a Three.js geometry respond to music in a way that feels biological rather than mechanical? I have a signal processing problem first and a rendering problem second.
 
-Web Audio API provides the signal path. An AnalyserNode decomposes incoming audio into frequency bins via FFT (fast Fourier transform), 1024 samples at 44.1kHz, which gives 43 hertz of resolution per bin. Raw audio is a waveform. Decomposed audio is a spectrum. A spectrum can be routed.
+The Web Audio API provides the signal path. An AnalyserNode decomposes incoming audio into frequency bins via FFT (fast Fourier transform). At a sample rate of 44.1 kilohertz, 1024 samples give me roughly 43 hertz per bin. Raw audio is a waveform. Decomposed audio is a spectrum. A spectrum can be routed.
 
 The routing is where the design happens.
 
-Bass frequencies (bins 1 through 5, roughly 43 to 215 hertz) drive vertex displacement on the icosphere geometry. This is where kick drums live, where sub-bass fundamentals push air. When the bass hits, the sphere bulges. Not because someone keyframed a bulge animation, but because the actual acoustic energy in that range is being mapped to spatial coordinates in real time.
+Bass frequencies (bins 1 through 5, roughly 43 to 215 hertz) drive vertex displacement in the tentacles. This is where kick drums live, where sub-bass fundamentals push air. When the bass hits, the tentacles swell. The whole creature can lunge toward the camera. The acoustic energy in that range is being mapped to spatial coordinates in real time.
 
-Mids (bins 5 through 40, 215 to 1720 hertz) drive individual tentacle variation. This is melodic content, synth body, the warm center of most music. Each tentacle gets its own variation boost at 3.5x reactivity, so the mids produce differentiation: tentacles moving independently rather than in unison.
+Mids (bins 5 through 39, roughly 215 to 1680 hertz) drive individual tentacle variation. This is melodic content, synth body, the warm center of most music. Each tentacle has its own phase. The mids exaggerate the differences between them.
 
-Treble (bins 40 through 120, 1720 to 5160 hertz) drives flutter. Hi-hats, presence, sparkle. The high-frequency content produces rapid small movements, the shimmer that makes the creature feel alive between the big bass hits.
+Treble (bins 40 through 119, roughly 1723 to 5125 hertz) drives flutter. Hi-hats, presence, sparkle. The high-frequency content produces rapid small movements, the shimmer that makes the creature feel alive between the big bass hits.
 
 Three frequency bands. Three behavioral responses. Bulge, differentiate, shimmer.
 
 ---
 
-The raw FFT data is noisy. Frequency analysis at 60 frames per second produces jitter that would make the geometry twitch rather than breathe. The smoothing layer is what separates a tech demo from something that feels like it has a nervous system.
+The raw FFT data is noisy. Follow every fluctuation from frame to frame and the creature twitches when it ought to breathe. The smoothing layer is what separates a tech demo from something that feels like it has a nervous system.
 
-Each frequency band gets its own lerp rate. Bass smooths at 0.14 (slightly faster rise, because kick drums need to land). Mids at 0.12. Treble at 0.15. These are not round numbers chosen for convenience. They were tuned by watching the creature respond to dozens of tracks until the movement felt right, which means: until the lag between hearing a sound and seeing its effect matched what a body would do.
+Each frequency band gets its own lerp rate. Bass smooths at 0.14. Mids at 0.12. Treble at 0.15. How much lag belongs between hearing a sound and seeing its effect? About as much time as it takes a body to respond.
 
 The smoothing time constant on the AnalyserNode itself is set to 0.82. That number produces what I think of as a heavy liquid feel. The spectrum does not snap to new values. It flows toward them. The creature is always slightly behind the music, always catching up, and that lag is what makes it feel like it is reacting rather than being driven.
 
 ---
 
-The most important architectural decision in the system is one that has nothing to do with frequency analysis. It is the heat integrator.
+The most important architectural decision in the system is how long the creature remembers a sound. That is the job of the heat integrator.
 
-Heat is a single floating-point value that accumulates energy over time. Every frame, the overall energy (bass weighted at 0.4, mids at 0.35, treble at 0.25) gets folded into the heat value. Heat rises when the music is loud and decays when it is quiet.
+Heat is a single floating-point value that accumulates energy over time. In normal operation, the average of the three bands is measured against a floor of 0.12. Above it, heat accumulates in proportion to the excess. Below it, heat bleeds away.
 
-The system has three behavioral stages gated by heat:
+There are three stages to the movement of the creature as a whole.
 
-Below 0.3: dormant. The creature sways gently but does not react to beats. It is asleep.
+Below 0.2 the creature sways gently. A kick drum can light the tips of the tentacles without waking it up.
 
-Between 0.3 and 0.7: reactive. Bass shove engages. The geometry responds to kick drums with visible displacement. Tentacles begin to differentiate. The creature is awake.
+From 0.2: reactive. Bass shove opens and ramps with heat. The geometry responds to kick drums with visible displacement. Tentacles begin to differentiate. The creature is awake.
 
-Above 0.7: overdrive. Full shake, jitter, maximum displacement. The creature is not just reacting to the music. It is being overwhelmed by it.
+At 0.5 the whole creature begins to shake. The shake builds to full strength at 1.0. The finer jitter in the tentacles has its own gate, opening at 0.6 and wide open at 0.9. The creature is not just reacting to the music. It is being overwhelmed by it.
 
-These thresholds produce emergent behavior that no amount of keyframed animation could replicate. Play a quiet ambient track and the creature barely moves. Play a dubstep drop and it thrashes. Play something that builds slowly and the creature wakes up gradually, crossing thresholds at moments the listener can feel but did not predict. That unpredictability is the point. The system is not performing. It is processing.
-
----
-
-Transient detection adds a fourth layer. A transient is a sudden spike in energy, typically a kick drum or a snare hit. The system detects transients by comparing the current bass level to the previous frame. If the delta exceeds 0.08, a transient flag fires.
-
-Transients punch through the smoothing. While the lerp rates keep the general movement fluid, a transient produces an immediate flash: the shader drives the tip color bright, the fresnel rim scales up, the geometry jolts. This is the equivalent of a flinch. The smoothing says "move like a body." The transient says "but flinch on impact."
-
-The fragment shader uses energy-driven color rather than height-driven color. A silent creature is its base color. A loud creature shifts toward tip color across its entire surface. The color does not depend on where a vertex sits in space. It depends on how much acoustic energy is flowing through the system. The creature does not look different when it moves. It looks different when it hears.
+I could keyframe the whole performance once I knew which track was playing. Then I’d have to do it again for the next track. Play a quiet ambient track and the creature barely moves. Play a dubstep drop and it thrashes. Play something that builds slowly and the creature wakes up gradually, crossing thresholds at moments the listener can feel but did not predict. That unpredictability is the point. The system is not performing. It is processing.
 
 ---
 
-The designer chooses which frequencies to route where. Bass to displacement. Mids to variation. Treble to flutter. That selection is the creative act. A different routing produces a different creature. Route bass to color instead of displacement and the creature pulses rather than bulges. Route treble to scale and it shimmers in size rather than surface. The bins are the same. The routing is the composition.
+Transient detection adds a fourth layer. A transient is a sudden spike in energy, typically a kick drum or a snare hit. The system detects transients by comparing the current bass level to the previous frame. If the increase exceeds 0.08, I get a spike. The bigger the jump, the brighter the flash, up to a limit.
 
-The mixing board metaphor from 044 was not a metaphor. The AnalyserNode is a mixing board. The shader uniforms are the channel strips. The lerp rates are the faders. The heat integrator is the compressor. Every piece of audio engineering vocabulary maps directly onto a piece of the rendering pipeline, because they are solving the same problem: how to route a signal through a system that responds in a way the audience can feel.
+Transients punch through the smoothing. While the lerp rates keep the general movement fluid, the shader lights the tips and brightens the Fresnel rim. This is the equivalent of a flinch. The smoothing says "move like a body." The transient says "but flinch on impact."
+
+Where the light falls matters. The fragment shader gives the tips more sensitivity to the music than the base of each tentacle. The same kick that barely registers at the base can turn the tip white.
+
+---
+
+The designer chooses which frequencies to route where. Bass to displacement. Mids to variation. Treble to flutter. That selection is the creative act. A different routing produces a different creature. Leave the bass in the color mix and take it out of the displacement. The creature can pulse without bulging. Route treble to scale and it shimmers in size rather than surface. The bins are the same. The routing is the composition.
+
+Audio engineering vocabulary maps onto this pipeline almost part for part. The AnalyserNode is the input stage. The shader uniforms are the channel strips. The lerp rates are the faders. The heat integrator is the compressor. The vocabulary transfers because both are solving the same problem: how to route a signal through a system that responds in a way the audience can feel.
 
 ---
 
 There is a practical discipline here that matters more than the philosophy.
 
-The GainNode sits between the audio source and the analyser. It enables click-free fade in and fade out, because connecting or disconnecting an audio source directly produces a pop. The smoothing constant of 0.82 prevents the creature from twitching on quiet passages. The lerp rates prevent it from lagging on loud ones. The transient threshold of 0.08 is high enough to ignore noise but low enough to catch every kick drum.
+The GainNode sits between the audio source and the analyser. Fifty milliseconds to fade in. Thirty to fade out. Enough to take the click out of the switch. In the same signal path I took pains to preserve the attack of a kick drum.
 
-These numbers are not pretty. They are what survived the tracks. They were found by iteration, by playing track after track and watching the creature until its movement stopped being distracting and started being inevitable. That process, tuning parameters until a system feels alive, is the actual work of audio-reactive design. The FFT decomposition is free. The Web Audio API hands it to anyone who asks. The design is in the routing and the smoothing and the thresholds, in the decisions about which signals to amplify and which to suppress.
+The interesting numbers are the ones that survive the next track. And the next one. At some point the movement stops being distracting and starts being inevitable. That process, tuning parameters until a system feels alive, is the actual work of audio-reactive design. The FFT decomposition is free. The Web Audio API hands it to anyone who asks. The design is in the routing and the smoothing and the thresholds, in the decisions about which signals to amplify and which to suppress.
 
 The creature is not animated. It is tuned.
 
 ---
 
-The somatic architecture described in Transmission 050 (the gold slashes, the opacity decay at 0.94 per frame, the interface that scars on contact) depends on this signal processing substrate. Without frequency decomposition, the sphere is just a sphere. Without smoothing, the response is noise. Without heat gating, there are no behavioral stages. Without transient detection, there are no flinches.
+The somatic architecture described in Transmission 050 (the gold slashes, the slow fade, the interface that scars on contact) poses the same design problem. How long should the body remember the contact? Without smoothing, the response is noise. Without heat gating, there are no behavioral stages. Without transient detection, there are no flinches.
 
-The body that 050 describes requires the nervous system that 051 documents. Sensation without processing is pain. Processing without sensation is a spreadsheet. The creature needs both: the raw signal and the discipline to route it.
+Sensation without processing is pain. Processing without sensation is a spreadsheet. The creature needs both: the raw signal and the discipline to route it.
 
 That is what the Web Audio API provides. Not sound. Signal. And signal, routed with discipline, becomes form.
 

@@ -3,6 +3,7 @@ interface Props {
   title: string
   slug: string
   date: Date
+  archiveDate?: boolean
   tags: string[]
   keyQuote: string
   description?: string
@@ -21,7 +22,7 @@ interface Props {
 }
 
 const {
-  title, slug, date, tags, keyQuote, description, summary,
+  title, slug, date, archiveDate, tags, keyQuote, description, summary,
   index = 0, upcoming = false, form = 'essay', readMinutes = 0, narrated = false, citedBy,
 } = Astro.props
 const CardTag = upcoming ? 'div' : 'a'
@@ -57,7 +58,7 @@ const overflowCount = tags.length - 3
   {!upcoming && (
     <div class="card-header">
       <span class="card-date font-code">
-        {formattedDate}
+        {archiveDate ? 'Archive · ' : ''}{formattedDate}
         {!isSeed && readMinutes > 0 && <span class="card-read"> · {readMinutes} MIN</span>}
         {!isSeed && narrated && <span class="card-narrated"> · NARRATED</span>}
       </span>

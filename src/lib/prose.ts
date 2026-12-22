@@ -71,6 +71,8 @@ export function proseParagraphs(body: string): string[] {
     .replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<script[\s\S]*?<\/script>/gi, '')
 
+  // The printed annotation remains in the article. Mirror the spoken text in summaries.
+  text = text.replace(/<span class="narration-silent">[^<>\n]*<\/span>/g, '')
   text = stripFurnitureBlocks(text)
 
   // Remaining tags render as inline or invisible: drop the tag, keep inner text.

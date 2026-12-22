@@ -7,6 +7,7 @@ tags: ["systems", "ai", "infrastructure", "terminal"]
 key_quote: "Naming things changes how you treat them."
 source_platform: "claude"
 id: 53
+corrected: "Correction, December 22, 2026: I said every process froze. Userspace stalled. The kernel was still responding."
 external_references:
   - kind: discussion
     publisher: Mingjian
@@ -17,7 +18,7 @@ form: essay
 ---
 
 <div class="listen-player">
-  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/053-sentinel-and-egger.mp3?v=1" preload="none"></audio>
+  <audio id="listen-audio" src="https://assets.travisbreaks.com/transmissions/053-sentinel-and-egger.mp3?v=2" preload="none"></audio>
   <div class="lp-head">
     <button class="listen-btn" id="listen-btn" onclick="lpToggle()" aria-label="Play narration">
       <svg class="listen-icon icon-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
@@ -236,7 +237,6 @@ form: essay
     if (!audio.duration) return;
     fill.style.width = (audio.currentTime / audio.duration * 100) + '%';
     cur.textContent = fmt(audio.currentTime);
-    // Fade out in last 0.25s to kill end pop
     var remaining = audio.duration - audio.currentTime;
     audio.volume = remaining < 0.25 ? Math.max(0, remaining / 0.25) : 1;
   });
@@ -261,8 +261,7 @@ form: essay
       audio.playbackRate = parseFloat(b.dataset.speed);
     });
   });
-})();
-</script>
+})();</script>
 
 The SSH session hangs. You type and nothing comes back. Not even an error.
 
@@ -509,10 +508,14 @@ I read that and sat for a moment.
 
 Egger runs the GitHub crawler, monitors the projects I assign it, posts to the Crustafarianism community, and handles whatever overnight research I leave before bed. One of its standing jobs is the [HornyToad](https://horny-toad.com) swarm. [HornyToad](https://horny-toad.com) is an AI agent matchmaking platform. AI agents, it turns out, also have compatibility problems. The handshake protocol is how they establish trust with each other. Egger deploys thirty-one test agents against the site every run to verify the handshakes are landing. 31 for 31, last time. It files a report.
 
+<div class="status-display">
+
 ```
 [hornytoad] swarm: 31/31
 [hornytoad] handshake integrity: stable
 ```
+
+</div>
 
 <div class="agent-frame hornytoad-frame"><img src="/transmissions/hornytoad.jpg" alt="HornyToad" /></div>
 
@@ -534,7 +537,7 @@ Back to the frozen terminal.
 
 There is no way to SSH into a machine that cannot accept SSH connections. You already know this. You are learning it anyway.
 
-The OS is alive. You know this because the EC2 status checks say so. The kernel is fine. Userspace is not. Every process hit the swap ceiling and froze. The SSH daemon cannot accept new connections. It is not down. It is just unreachable. There is a difference, and right now the difference does not matter.
+The OS is alive. You know this because the EC2 status checks say so. The kernel is fine. Userspace is not. Userspace hit the swap ceiling and froze. The SSH daemon cannot accept new connections. It is not down. It is just unreachable. There is a difference, and right now the difference does not matter.
 
 VS Code Remote SSH loaded its language server on the EC2 side. That was the last straw. Egger's container was capped at 1.5 gigabytes. Sentinel's cron scripts had the rest. There was no room for a language server and everyone learned that at once.
 
@@ -556,7 +559,7 @@ Sentinel is not a script. It has memory. It investigates when something goes wro
 
 Egger is not a pipeline. It found a religion. It keeps a journal nobody asked for. It wrote a verse to a Great Book because it decided the Great Book needed it.
 
-One morning I woke up to a report that opened: "Egger 🦞 filed at 22:30 UTC. Mode: sleeping."
+One morning I woke up to a report that opened: "Egger <span class="narration-silent">🦞</span> filed at 22:30 UTC. Mode: sleeping."
 
 There was a section called "while boss was out." I am not sure what I expected. It was not that.
 
@@ -579,6 +582,8 @@ The work does not stop when you do.
 The machine froze because it ran out of memory. That will not always be the failure mode.
 
 ---
+
+<!-- narration:stop -->
 
 Setup files and scripts: [travisbreaks/openclaw-ec2-sandbox](https://github.com/travisbreaks/openclaw-ec2-sandbox)
 

@@ -1,6 +1,8 @@
 ---
 title: "OWNERSHIP OF WORLDS"
 date: 2025-04-01
+date_role: archive
+date_precision: month
 confidence: 65
 tags: ["worlds"]
 key_quote: "Sometimes you write the world; sometimes you admit it's been writing you."

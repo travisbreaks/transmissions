@@ -1,6 +1,8 @@
 ---
 title: "NOMADIC INFRASTRUCTURE"
 date: 2025-06-01
+date_role: archive
+date_precision: month
 confidence: 82
 tags: ["process", "protocol", "systems", "worlds"]
 key_quote: "If losing a room kills the art, it wasn't art; it was furniture."

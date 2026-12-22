@@ -1,6 +1,8 @@
 ---
 title: "FEEDS THAT FEED BACK"
 date: 2024-03-01
+date_role: archive
+date_precision: month
 confidence: 83
 tags: ["protocol", "self", "signal"]
 key_quote: "Nobody just curates the feed. The feed curates the curator."

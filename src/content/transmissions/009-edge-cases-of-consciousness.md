@@ -1,6 +1,8 @@
 ---
 title: "EDGE CASES OF CONSCIOUSNESS"
 date: 2024-05-01
+date_role: archive
+date_precision: month
 confidence: 62
 tags: ["void"]
 key_quote: "Sometimes enlightenment and malfunction use the same metaphors."

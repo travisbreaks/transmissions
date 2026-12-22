@@ -1,6 +1,8 @@
 ---
 title: "INTENTION AS OPERATING SYSTEM"
 date: 2025-12-01
+date_role: archive
+date_precision: month
 confidence: 79
 tags: ["process", "systems"]
 key_quote: "If it doesn't move the story forward, it's just background process."

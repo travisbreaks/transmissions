@@ -1,6 +1,8 @@
 ---
 title: "ALGORITHM OF LOSS"
 date: 2025-02-01
+date_role: archive
+date_precision: month
 confidence: 71
 tags: ["grief", "signal"]
 key_quote: "Sometimes the missing data is the whole message."
