@@ -1,6 +1,8 @@
 ---
 title: "DISTORTION AS EMOTION"
 date: 2024-02-01
+date_role: archive
+date_precision: month
 confidence: 85
 tags: ["sonic"]
 key_quote: "Some feelings only make sense through blown speakers."
