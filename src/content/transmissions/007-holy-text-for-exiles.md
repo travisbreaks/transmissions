@@ -1,6 +1,8 @@
 ---
 title: "HOLY TEXT FOR EXILES"
 date: 2024-04-01
+date_role: archive
+date_precision: month
 confidence: 68
 tags: ["process", "protocol", "void"]
 key_quote: "If you don't belong anywhere, you're free to design the flag."
