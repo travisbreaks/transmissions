@@ -17,6 +17,12 @@ spec = importlib.util.spec_from_file_location("nwt", Path(__file__).with_name("n
 nwt = importlib.util.module_from_spec(spec); spec.loader.exec_module(nwt)
 
 CASES = [
+    ("keep punctuation attached after a printed reference",
+     'infinite draft<span class="narration-silent"> (002)</span>. Next.',
+     ["infinite draft. Next."]),
+    ("speak the technical term and suffix inside printed angle brackets",
+     'a <code><span class="narration-silent">&lt;</span>system-reminder<span class="narration-silent">&gt;</span></code>-style label',
+     ["a system-reminder-style label"]),
     ("unspoken inline decoration, surrounding text preserved",
      'Egger <span class="narration-silent">🦞</span> filed. <span>Keep me.</span>',
      ["Egger filed. Keep me."]),
