@@ -52,7 +52,9 @@ OUTPUT_FORMAT = "mp3_44100_128"
 CHUNK_CHAR_LIMIT = 3800             # size-based fallback chunking limit
 MIN_CHUNK_CHARS = 250               # v3: prompts under ~250 chars go inconsistent
 SEAM_GAP_S = 2.1                    # silence between body chunks (section seam; 0.35 too abrupt, 1.2/1.6 still tight; Boss-set 2026-07-21)
-EXTRACTOR_VERSION = 5               # 5 = heading marks stripped, <!-- narration:stop --> honored (2026-12-16); 4 = furniture blocks removed by a nesting-aware scanner, indented closes tolerated (2026-09-10); 3 = column-0 HTML blocks (div/figure/aside) dropped whole (2026-09-07); 2 = blockquote markers + inline backticks stripped (2026-09-06); 1 = neither
+# Version 6 skips explicit inline narration-silent marks. Early uses of the
+# feature in 001, 053 and 060 were recorded with the version 5 label.
+EXTRACTOR_VERSION = 6               # 5 = heading marks stripped, <!-- narration:stop --> honored (2026-12-16); 4 = furniture blocks removed by a nesting-aware scanner, indented closes tolerated (2026-09-10); 3 = column-0 HTML blocks (div/figure/aside) dropped whole (2026-09-07); 2 = blockquote markers + inline backticks stripped (2026-09-06); 1 = neither
 QUOTA_RESERVE = 25_000             # shared-account reserve, in characters
 INTRO_GAP_S = 2.0                   # per the audio config: 2s intro/body + body/outro
 ENV_LOCAL = Path("/Users/travisbonnet/code/CODE/.env.local")

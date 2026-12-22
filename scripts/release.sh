@@ -28,6 +28,7 @@ cd "$wt"
 npm ci --no-audit --no-fund >/dev/null
 npm run build >/dev/null
 npm run check:playback                    # offline checks, no playback or TTS
+python3 -I -B scripts/check-archive-dates.py
 
 mkdir "$stage/transmissions"
 cp -R dist/. "$stage/transmissions/"
