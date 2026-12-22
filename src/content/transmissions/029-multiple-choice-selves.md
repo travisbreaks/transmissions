@@ -1,6 +1,8 @@
 ---
 title: "MULTIPLE CHOICE SELVES"
 date: 2025-03-01
+date_role: archive
+date_precision: month
 confidence: 68
 tags: ["self"]
 key_quote: "You can be plural without being fake."
