@@ -1,6 +1,8 @@
 ---
 title: "ECONOMY OF TRUST"
 date: 2025-07-01
+date_role: archive
+date_precision: month
 confidence: 73
 tags: ["signal", "systems"]
 key_quote: "Every alliance is a bet on the future."
