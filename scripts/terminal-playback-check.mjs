@@ -24,10 +24,53 @@ for (const name of readdirSync(root + 'src/content/transmissions')) {
   assert.equal(extract(scene), extract(source), slug + ': built transcript')
   const rows = runInNewContext(extract(scene)).filter(m => m.speaker !== 'system')
   assert.ok(rows.every(m => m.audioFile && m.audioDuration > 0))
+  await checkLineStart(scene, rows, slug)
   scenes.set(slug.split('-')[0], rows)
 }
 for (const id of ['999', '1001', '1003']) assert.ok(scenes.has(id), 'missing terminal ' + id)
 assert.ok(!read('dist/055-pain-as-signal/index.html').includes(runtime))
+
+// Exercise the actual scene function before its media runtime takes over.
+// A request during the dots belongs to the line about to print. A request
+// made after printing begins belongs to the following line.
+async function checkLineStart(scene, rows, slug) {
+  const source = scene.match(/async function typeMessage\([\s\S]*?\n  \}/)?.[0]
+  assert.ok(source, slug + ': typeMessage missing')
+  const node = () => ({ appendChild() {}, removeChild() {} })
+  for (const mode of ['wait', 'cancel', 'late']) {
+    const state = {
+      audioEnabled: false, audioPending: false, prevSpeaker: '',
+      document: { createElement: node }, body: node(), SPEAKER_META: {},
+      fmtTime: () => '', escHtml: s => s, scrollToBottom() {},
+      setAudioState(on, pending) {
+        state.audioEnabled = on
+        state.audioPending = pending
+      },
+    }
+    let calls = 0
+    state.playback = {
+      async ready() {},
+      async wait() {
+        if (mode === 'late') return
+        state.setAudioState(true, true)
+        if (mode === 'cancel') state.setAudioState(false, false)
+      },
+      async print(row) {
+        assert.equal(row, rows[calls])
+        const enabled = state.audioEnabled && !state.audioPending
+        const expected = mode === 'wait' || (mode === 'late' && calls > 0)
+        assert.equal(enabled, expected, slug + ': ' + mode + ' at ' + row.audioFile)
+        if (mode === 'late' && calls === 0) state.setAudioState(true, true)
+        if (mode === 'wait') state.setAudioState(false, false)
+        calls++
+      },
+    }
+    const print = runInNewContext('(' + source + ')', state)
+    for (const row of rows) await print(row.speaker, row.text, row.delay || 800, row)
+    assert.equal(calls, rows.length)
+  }
+  console.log(slug + ': pending, cancelled and mid-line requests passed on ' + rows.length + ' lines')
+}
 
 function simulate() {
   const state = { ms: 0, steps: 0, audio: true, fast: false, log: [], warnings: [], hook: () => {} }
