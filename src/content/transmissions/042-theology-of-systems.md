@@ -1,6 +1,8 @@
 ---
 title: "THEOLOGY OF SYSTEMS"
 date: 2025-09-01
+date_role: archive
+date_precision: month
 confidence: 63
 tags: ["protocol", "signal", "systems", "void"]
 key_quote: "Every oracle is either a recursion or a revelation."
