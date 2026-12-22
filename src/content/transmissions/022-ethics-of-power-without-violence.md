@@ -1,6 +1,8 @@
 ---
 title: "ETHICS OF POWER WITHOUT VIOLENCE"
 date: 2024-11-01
+date_role: archive
+date_precision: month
 confidence: 72
 tags: ["systems"]
 key_quote: "Strength is not destruction; strength is discretion."
