@@ -156,6 +156,23 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
       </details>
     )}
 
+    {entry.slug === '061-neither-watch-nor-rocket' && (
+      <aside class="reading-pair" aria-label="Related reading">
+        <span>FROM THE FIELD NOTES</span>
+        <a href="/transmissions/057-when-agents-fail/#case-5-ci-quota-exhaustion">
+          What happens when an agent uses GitHub Actions as its test bench?
+        </a>
+      </aside>
+    )}
+    {entry.slug === '057-when-agents-fail' && (
+      <aside class="reading-pair" aria-label="Related reading">
+        <span>FROM THE FIELD NOTES</span>
+        <a href="/transmissions/061-neither-watch-nor-rocket/">
+          Three searches came up empty. How did all three reviewers find the date?
+        </a>
+      </aside>
+    )}
+
     <ReadAlong />
     <FloatingPlayer />
 
@@ -313,6 +330,27 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     padding: 2px 6px;
     border-radius: 2px;
   }
+
+  .reading-pair {
+    margin: 2.5rem 0 2rem;
+    padding: 1rem 0 1rem 1rem;
+    border-left: 2px solid var(--gold);
+  }
+  .reading-pair span {
+    display: block;
+    color: var(--gold);
+    font: 0.8rem/1.5 var(--font-code);
+    letter-spacing: 0.09em;
+  }
+  .reading-pair a {
+    display: block;
+    padding: 0.4rem 0;
+    min-height: 44px;
+    font: 1.3rem/1.45 var(--font-body);
+    text-decoration: underline;
+    text-underline-offset: 0.21em;
+  }
+  .reading-pair a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
   .entry-footer {
     margin-top: 4rem;
