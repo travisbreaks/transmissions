@@ -6,11 +6,28 @@ interface Props {
 }
 ---
 <p class="letters-hold" data-letters-paused>
-  Email signup is paused for now.
+  <strong class="follow-label">Follow Transmissions by RSS</strong>
+  <span class="feed-tip">Add this address to your feed reader.</span>
+  <a class="feed-url" href="https://travisbreaks.org/transmissions/rss.xml">https://travisbreaks.org/transmissions/rss.xml</a>
+  <span class="pause-note">Email signup is paused for now.</span>
   <a href="https://travisfixes.com/privacy/" target="_blank" rel="noopener">Privacy policy</a>
 </p>
 <style>
   .letters-hold { margin: 1.5rem auto; text-align: center; line-height: 1.6; }
   .letters-hold a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; }
+  .follow-label, .feed-tip, .pause-note { display: block; }
+  .follow-label { color: var(--cyan); font-size: 1rem; }
+  .feed-tip, .pause-note { font-size: 0.9rem; }
+  .letters-hold .feed-url {
+    max-width: 100%;
+    margin: 0.3rem 0 0.65rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--gold-dim);
+    color: var(--gold);
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+    text-underline-offset: 0.22em;
+    user-select: all;
+  }
   .letters-hold a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 </style>
