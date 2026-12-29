@@ -994,13 +994,7 @@ The exchange acquired a cast.
 
 <!-- Email capture: appears after terminal finishes -->
 <div class="term-email-capture" data-source="transmissions" style="display:none; opacity:0">
-  <p class="term-cap-copy">If this one landed, there are more.</p>
-  <form class="term-cap-form" method="post" data-capture-form>
-    <input type="email" name="email" placeholder="YOUR EMAIL" required autocomplete="email" aria-label="Email address" class="term-cap-input" disabled />
-    <button type="submit" class="term-cap-btn" disabled>SUBSCRIBE</button>
-  </form>
-  <p class="term-cap-status" role="status" data-capture-status></p>
-  <noscript><p class="term-cap-status">This form needs JavaScript.</p></noscript>
+  <p class="term-cap-copy" data-terminal-letters-paused>Email signup is paused for now.</p>
   <a href="https://travisfixes.com/privacy/" target="_blank" rel="noopener" class="term-cap-privacy">Privacy policy</a>
 </div>
 
