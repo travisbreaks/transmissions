@@ -21,6 +21,6 @@ Use the canonical entry on travisbreaks.org for its title, number and displayed 
 
 ## Related sites
 
-- [travisbreaks.com](https://travisbreaks.com): Creative portfolio
+- [travisbreaks.org](https://travisbreaks.org/): Creative portfolio
 - [travisfixes.com](https://travisfixes.com): Consulting
 - [travismakes.org](https://travismakes.org): Research prototypes
