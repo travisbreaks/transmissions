@@ -7,6 +7,7 @@ interface Props {
   datePublished?: string
   tags?: string[]
   image?: string
+  imageAlt?: string
   wordCount?: number
   readTime?: number
 }
@@ -15,8 +16,13 @@ const { title, description, url, type = 'website', datePublished, tags, image, w
 const fullTitle = `${title} | TRANSMISSIONS // PROTOCOL`
 // The numbered article cards use a 2x render. Both collection cards use 1x.
 const articleCard = image && /^https:\/\/assets\.travisbreaks\.com\/transmissions\/og\/[0-9]{3,4}-(?:[a-z0-9]+-)*[a-z0-9]+-og\.png(?:\?v=20261222)?$/.test(image)
-const indexCard = image === 'https://assets.travisbreaks.com/github/transmissions-og.png' ||
-  image === 'https://assets.travisbreaks.com/transmissions/og/terminal-og.png'
+const collectionAlt = image === 'https://assets.travisbreaks.com/transmissions/og/archive-13b93c0cf670.png'
+  ? 'Transmissions by Travis Bonnet. Cyan and gold waves above the title. Essays on AI, consciousness, grief, and the creative process.'
+  : image === 'https://assets.travisbreaks.com/transmissions/og/terminal-og.png'
+    ? 'Tales from the Terminal. A command prompt opens the agent narratives for Sentinel and Egger.'
+    : undefined
+const indexCard = Boolean(collectionAlt)
+const imageAlt = articleCard ? Astro.props.imageAlt : collectionAlt
 const cardSize = articleCard ? ['2400', '1260'] : indexCard ? ['1200', '630'] : undefined
 const siteName = 'TRAVIS BREAKS // PROTOCOL'
 const author = 'Travis Bonnet'
@@ -36,6 +42,7 @@ const author = 'Travis Bonnet'
 <meta property="og:type" content={type} />
 <meta property="og:site_name" content={siteName} />
 {image && <meta property="og:image" content={image} />}
+{imageAlt && <meta property="og:image:alt" content={imageAlt} />}
 {cardSize && <meta property="og:image:width" content={cardSize[0]} />}
 {cardSize && <meta property="og:image:height" content={cardSize[1]} />}
 {datePublished && <meta property="article:published_time" content={datePublished} />}
@@ -47,6 +54,7 @@ const author = 'Travis Bonnet'
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 {image && <meta name="twitter:image" content={image} />}
+{imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
 
 <!-- JSON-LD Structured Data -->
 {type === 'article' && (

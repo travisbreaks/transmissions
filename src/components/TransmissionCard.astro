@@ -30,6 +30,8 @@ const CardTag = upcoming ? 'div' : 'a'
 // Keep the full repaired sentence without changing the archive's shared stylesheet URL.
 const showFullSummary = summary !== searchSummary
 const isSeed = !upcoming && form === 'seed'
+const headingId = `tx-title-${slug}`
+const statusId = `tx-status-${slug}`
 const slugNumber = slug.match(/^(\d+)/)?.[1]
 const displayNumber = slugNumber ? slugNumber.padStart(3, '0') : ''
 
@@ -47,6 +49,7 @@ const overflowCount = tags.length - 3
 <CardTag
   href={upcoming ? undefined : `/transmissions/${slug}/`}
   class:list={['card', 'corner-accents', 'glass-card', 'card-animate', 'glow-hover', upcoming && 'card-upcoming', isSeed && 'card-seed']}
+  aria-labelledby={upcoming ? undefined : (isSeed || narrated) ? `${headingId} ${statusId}` : headingId}
   data-title={title.toLowerCase()}
   data-tags={tags.join(',')}
   data-date={date.toISOString()}
@@ -63,13 +66,13 @@ const overflowCount = tags.length - 3
       <span class="card-date font-code">
         {archiveDate ? 'Archive · ' : ''}{formattedDate}
         {!isSeed && readMinutes > 0 && <span class="card-read"> · {readMinutes} MIN</span>}
-        {!isSeed && narrated && <span class="card-narrated"> · NARRATED</span>}
+        {!isSeed && narrated && <span id={statusId} class="card-narrated"> · NARRATED</span>}
       </span>
-      {isSeed && <span class="card-badge-seed font-code">SEED</span>}
+      {isSeed && <span id={statusId} class="card-badge-seed font-code">SEED</span>}
     </div>
   )}
 
-  <h2 class="card-title font-display">{title}</h2>
+  <h2 id={upcoming ? undefined : headingId} class="card-title font-display">{title}</h2>
   {citedBy && <p class="card-credit font-code">Cited by {citedBy}</p>}
 
   {upcoming ? (
@@ -135,7 +138,7 @@ const overflowCount = tags.length - 3
   .card-coming {
     font-size: 0.65rem;
     letter-spacing: 0.2em;
-    color: var(--text-muted);
+    color: var(--text-primary);
     border-left: 2px solid var(--glass-border);
     padding-left: 0.75rem;
     line-height: 1.5;
@@ -154,7 +157,7 @@ const overflowCount = tags.length - 3
   }
 
   .card-read {
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   /* The one card signal no seed ever carries. */
@@ -165,7 +168,7 @@ const overflowCount = tags.length - 3
   /* Right-hand slot of the card header, deliberately quiet. */
   .card-badge-seed {
     font-size: 0.6rem;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     letter-spacing: 0.15em;
     padding: 2px 6px;
     border: 1px solid var(--glass-border);
@@ -240,8 +243,22 @@ const overflowCount = tags.length - 3
   }
 
   .tag-overflow {
-    color: var(--text-muted);
+    color: var(--text-secondary);
     border-color: var(--glass-border);
+  }
+
+  .card:hover .tag-overflow {
+    color: var(--text-primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card {
+      transition: none;
+    }
+
+    .card:hover {
+      transform: none;
+    }
   }
 
   .card-number {

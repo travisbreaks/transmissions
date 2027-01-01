@@ -25,7 +25,7 @@ The exchange acquired a cast.
   <div class="term-overlay-content">
     <div class="term-overlay-title">divergence-terminal v1.0 · docudrama</div>
     <div class="term-overlay-protocol">
-      <span class="term-overlay-proto-text" id="term-overlay-proto-text"></span><span class="term-overlay-cursor">|</span>
+      <span class="term-overlay-proto-text" id="term-overlay-proto-text"></span><span class="term-overlay-cursor" aria-hidden="true">|</span>
     </div>
     <div class="term-overlay-divider"></div>
     <div class="term-overlay-buttons">
@@ -62,7 +62,7 @@ The exchange acquired a cast.
     </div>
   </div>
   <div class="term-controls">
-    <button class="term-pause-btn" id="term-pause-btn" aria-label="Pause animation">
+    <button type="button" class="term-pause-btn" id="term-pause-btn" aria-label="Pause animation">
       <svg class="tctl-icon tctl-pause" viewBox="0 0 16 16"><path d="M4 2h3v12H4zm5 0h3v12H9z"/></svg>
       <svg class="tctl-icon tctl-play" viewBox="0 0 16 16" style="display:none"><path d="M3 2.5l10 5.5-10 5.5z"/></svg>
       <span class="term-pause-label" id="term-pause-label">PAUSE</span>
@@ -210,7 +210,7 @@ The exchange acquired a cast.
 .term-pause-btn:hover .term-pause-label { color: var(--tr-text); }
 .term-loop-label { font-size: 10px; color: var(--tr-dim); letter-spacing: 0.5px; }
 /* --- Full-viewport overlay gate --- */
-.term-overlay {
+:where(article[data-terminal-ready]) .term-overlay {
   position: fixed; inset: 0; z-index: 9999;
   display: flex; align-items: center; justify-content: center;
   opacity: 1; transition: opacity 0.5s ease;
@@ -390,6 +390,40 @@ The exchange acquired a cast.
   font-size: 10px; color: #666;
   font-style: italic;
   letter-spacing: 0.3px;
+}
+/* A focused choice must be visible even during the introductory delay. */
+.term-overlay-buttons:focus-within {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+.term-overlay-btn:focus-visible {
+  outline: 3px solid var(--tr-cyan);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The entrance animations normally supply the final opacity. */
+  .term-overlay-title, .term-overlay-protocol, .term-overlay-divider,
+  .term-overlay-buttons, .term-msg {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .term-led, .term-msg-line .term-cursor, .term-overlay-cursor,
+  .term-thinking::after, .term-mute-btn.audio-pending .term-mute-label {
+    animation: none;
+  }
+  .term-thinking.deliberate::after {
+    animation: none;
+    content: '\00B7\00B7\00B7';
+  }
+  .term-overlay, .term-overlay-btn, .term-overlay-icon {
+    transition: none;
+  }
+  .term-overlay-btn:hover {
+    transform: none;
+  }
 }
 </style>
 
@@ -839,13 +873,37 @@ The exchange acquired a cast.
     if (finished) showEmailCapture();
   }
 
+  let stopPrompt;
   function typeOverlayText(el, text, speed) {
+    if (stopPrompt) stopPrompt();
+    const motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     return new Promise(resolve => {
       let i = 0;
-      const interval = setInterval(() => {
-        el.textContent = text.slice(0, ++i);
-        if (i >= text.length) { clearInterval(interval); resolve(); }
-      }, speed || 42);
+      let timer;
+      let done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (motion && motion.removeEventListener) motion.removeEventListener('change', checkMotion);
+        stopPrompt = undefined;
+        el.textContent = text;
+        resolve();
+      }
+      function checkMotion() {
+        if (motion && motion.matches) finish();
+      }
+      function tick() {
+        if (done) return;
+        if ((motion && motion.matches) || ++i >= text.length) return finish();
+        el.textContent = text.slice(0, i);
+        timer = setTimeout(tick, speed || 42);
+      }
+      if (motion && motion.matches) return finish();
+      stopPrompt = finish;
+      if (motion && motion.addEventListener) motion.addEventListener('change', checkMotion);
+      el.textContent = '';
+      timer = setTimeout(tick, 500 + (speed || 42));
     });
   }
 
@@ -861,7 +919,7 @@ The exchange acquired a cast.
           '<div class="term-overlay-title">divergence-terminal v1.0 · docudrama</div>' +
           '<div class="term-overlay-protocol">' +
             '<span class="term-overlay-proto-text" id="term-overlay-proto-text"></span>' +
-            '<span class="term-overlay-cursor">|</span>' +
+            '<span class="term-overlay-cursor" aria-hidden="true">|</span>' +
           '</div>' +
           '<div class="term-overlay-divider"></div>' +
           '<div class="term-overlay-buttons">' +
@@ -888,7 +946,7 @@ The exchange acquired a cast.
 
     const protoText = overlay.querySelector('.term-overlay-proto-text');
     protoText.textContent = '';
-    setTimeout(() => typeOverlayText(protoText, '// NOBODY GETS OUT OF THE MEETING'), 500);
+    typeOverlayText(protoText, '// NOBODY GETS OUT OF THE MEETING');
   }
 
   function dismissOverlay(withNarration) {
@@ -982,11 +1040,12 @@ The exchange acquired a cast.
   function wireGate(gate) {
     gate.querySelector('.term-overlay-narrate').onclick = (e) => { e.stopPropagation(); dismissOverlay(true); };
     gate.querySelector('.term-overlay-read').onclick = (e) => { e.stopPropagation(); dismissOverlay(false); };
+    gate.closest('article')?.setAttribute('data-terminal-ready', '');
   }
   wireGate(overlay);
 
   const protoText = document.getElementById('term-overlay-proto-text');
-  setTimeout(() => typeOverlayText(protoText, '// NOBODY GETS OUT OF THE MEETING'), 500);
+  typeOverlayText(protoText, '// NOBODY GETS OUT OF THE MEETING');
 })();
 </script>
 

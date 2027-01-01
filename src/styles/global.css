@@ -235,9 +235,8 @@ a:hover {
     animation: none;
   }
 
-  .nav-terminal {
-    animation: none;
-    opacity: 0.3;
+  html {
+    scroll-behavior: auto;
   }
 }
 

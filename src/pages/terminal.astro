@@ -51,7 +51,8 @@ const transmissions = published(await getCollection('transmissions'))
               &ldquo;{t.data.key_quote}&rdquo;
             </blockquote>
             <div class="entry-status font-code">
-              <span class="typewriter-text"></span><span class="typewriter-cursor">|</span>
+              <span class="entry-hint">BEST WITH NARRATION</span>
+              <span class="typewriter-text" aria-hidden="true"></span><span class="typewriter-cursor" aria-hidden="true">|</span>
             </div>
             <span class="entry-number font-display">{displayNum}</span>
           </a>
@@ -59,7 +60,7 @@ const transmissions = published(await getCollection('transmissions'))
       })}
     </div>
 
-    <nav class="hub-footer">
+    <nav class="hub-footer" aria-label="Return to archive">
       <a href="/transmissions/" class="back-link font-code">&larr; BACK TO TRANSMISSIONS</a>
     </nav>
   </div>
@@ -160,7 +161,7 @@ const transmissions = published(await getCollection('transmissions'))
 
   .entry-date {
     font-size: 0.7rem;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     letter-spacing: 0.1em;
     flex-shrink: 0;
     margin-left: 1rem;
@@ -201,6 +202,20 @@ const transmissions = published(await getCollection('transmissions'))
     color: var(--text-muted);
     letter-spacing: 0.15em;
     height: 1.2em;
+  }
+
+  .entry-hint {
+    color: var(--cyan);
+  }
+
+  /* Keep the link label stable while the decorative text changes. */
+  .entry-status.is-typing .entry-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .typewriter-text {
@@ -250,6 +265,24 @@ const transmissions = published(await getCollection('transmissions'))
     color: var(--cyan);
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .cursor, .typewriter-cursor, .hub-entry {
+      animation: none;
+    }
+
+    .typewriter-cursor {
+      display: none;
+    }
+
+    .hub-entry {
+      transition: none;
+    }
+
+    .hub-entry:hover {
+      transform: none;
+    }
+  }
+
   @media (max-width: 640px) {
     .terminal-hub {
       padding: 1rem;
@@ -270,10 +303,24 @@ const transmissions = published(await getCollection('transmissions'))
 </style>
 
 <script>
-  const phrase = 'BEST WITH NARRATION'
   const els = Array.from(document.querySelectorAll('.typewriter-text')) as HTMLElement[]
   const count = els.length
   if (count === 0) throw new Error('no typewriter elements')
+
+  const phrase = document.querySelector('.entry-hint')?.textContent || ''
+  const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const timers = new Set<number>()
+  let generation = 0
+
+  function later(fn: () => void, ms: number) {
+    const scheduled = generation
+    const id = window.setTimeout(() => {
+      if (scheduled !== generation) return
+      timers.delete(id)
+      fn()
+    }, ms)
+    timers.add(id)
+  }
 
   // State per card
   const state = els.map(() => ({ pos: 0, deleting: false }))
@@ -285,8 +332,6 @@ const transmissions = published(await getCollection('transmissions'))
   // Waterfall: card N starts typing, when ~70% typed the next card begins.
   // When fully typed, hold briefly then delete. Next card starts typing
   // as previous begins deleting. Creates a rolling cascade effect.
-
-  let active = 0 // which card is currently in the "typing" lead
 
   function typeTick(idx: number) {
     const s = state[idx]
@@ -300,15 +345,15 @@ const transmissions = published(await getCollection('transmissions'))
       if (s.pos === Math.floor(phrase.length * 0.7)) {
         const next = (idx + 1) % count
         if (state[next].pos === 0 && !state[next].deleting) {
-          setTimeout(() => typeTick(next), rand(200, 500))
+          later(() => typeTick(next), rand(200, 500))
         }
       }
 
       if (s.pos < phrase.length) {
-        setTimeout(() => typeTick(idx), rand(50, 110))
+        later(() => typeTick(idx), rand(50, 110))
       } else {
         // Fully typed: hold, then start deleting
-        setTimeout(() => {
+        later(() => {
           s.deleting = true
           typeTick(idx)
         }, rand(2000, 3500))
@@ -318,7 +363,7 @@ const transmissions = published(await getCollection('transmissions'))
       el.textContent = phrase.slice(0, s.pos)
 
       if (s.pos > 0) {
-        setTimeout(() => typeTick(idx), rand(25, 60))
+        later(() => typeTick(idx), rand(25, 60))
       } else {
         // Fully deleted: brief pause, then this card waits
         // It will be triggered again by the waterfall from the previous card
@@ -331,13 +376,26 @@ const transmissions = published(await getCollection('transmissions'))
           // Check if all cards are idle (cycle complete)
           const allIdle = state.every(st => st.pos === 0 && !st.deleting)
           if (allIdle) {
-            setTimeout(() => typeTick(0), rand(800, 1500))
+            later(() => typeTick(0), rand(800, 1500))
           }
         }
       }
     }
   }
 
-  // Kick off with card 0 after a brief delay
-  setTimeout(() => typeTick(0), rand(300, 800))
+  function applyPreference() {
+    generation++
+    timers.forEach(id => window.clearTimeout(id))
+    timers.clear()
+    const animate = !preference.matches && phrase.length > 0
+    els.forEach((el, idx) => {
+      el.textContent = ''
+      el.parentElement?.classList.toggle('is-typing', animate)
+      state[idx] = { pos: 0, deleting: false }
+    })
+    if (animate) later(() => typeTick(0), rand(300, 800))
+  }
+
+  preference.addEventListener('change', applyPreference)
+  applyPreference()
 </script>

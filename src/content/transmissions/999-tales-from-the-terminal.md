@@ -20,7 +20,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   <div class="term-overlay-content">
     <div class="term-overlay-title">transporter-terminal v1.0 · docudrama</div>
     <div class="term-overlay-protocol">
-      <span class="term-overlay-proto-text" id="term-overlay-proto-text"></span><span class="term-overlay-cursor">|</span>
+      <span class="term-overlay-proto-text" id="term-overlay-proto-text"></span><span class="term-overlay-cursor" aria-hidden="true">|</span>
     </div>
     <div class="term-overlay-divider"></div>
     <div class="term-overlay-buttons">
@@ -57,7 +57,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     </div>
   </div>
   <div class="term-controls">
-    <button class="term-pause-btn" id="term-pause-btn" aria-label="Pause animation">
+    <button type="button" class="term-pause-btn" id="term-pause-btn" aria-label="Pause animation">
       <svg class="tctl-icon tctl-pause" viewBox="0 0 16 16"><path d="M4 2h3v12H4zm5 0h3v12H9z"/></svg>
       <svg class="tctl-icon tctl-play" viewBox="0 0 16 16" style="display:none"><path d="M3 2.5l10 5.5-10 5.5z"/></svg>
       <span class="term-pause-label" id="term-pause-label">PAUSE</span>
@@ -184,7 +184,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
 .term-pause-btn:hover .term-pause-label { color: var(--tr-text); }
 .term-loop-label { font-size: 10px; color: var(--tr-dim); letter-spacing: 0.5px; }
 /* --- Full-viewport overlay gate --- */
-.term-overlay {
+:where(article[data-terminal-ready]) .term-overlay {
   position: fixed; inset: 0; z-index: 9999;
   display: flex; align-items: center; justify-content: center;
   opacity: 1; transition: opacity 0.5s ease;
@@ -307,6 +307,36 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
 @keyframes term-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes term-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes term-dots { 0% { content: '·'; } 25% { content: '··'; } 50% { content: '···'; } 75% { content: '····'; } }
+/* A focused choice must be visible even during the introductory delay. */
+.term-overlay-buttons:focus-within {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+.term-overlay-btn:focus-visible {
+  outline: 3px solid var(--tr-cyan);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The entrance animations normally supply the final opacity. */
+  .term-overlay-title, .term-overlay-protocol, .term-overlay-divider,
+  .term-overlay-buttons, .term-msg {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .term-led, .term-msg-line .term-cursor, .term-overlay-cursor,
+  .term-thinking::after, .term-mute-btn.audio-pending .term-mute-label {
+    animation: none;
+  }
+  .term-overlay, .term-overlay-btn, .term-overlay-icon {
+    transition: none;
+  }
+  .term-overlay-btn:hover {
+    transform: none;
+  }
+}
 </style>
 
 <script>
@@ -735,13 +765,37 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   }
 
   // --- Overlay typewriter ---
+  let stopPrompt;
   function typeOverlayText(el, text, speed) {
+    if (stopPrompt) stopPrompt();
+    const motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     return new Promise(resolve => {
       let i = 0;
-      const interval = setInterval(() => {
-        el.textContent = text.slice(0, ++i);
-        if (i >= text.length) { clearInterval(interval); resolve(); }
-      }, speed || 42);
+      let timer;
+      let done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (motion && motion.removeEventListener) motion.removeEventListener('change', checkMotion);
+        stopPrompt = undefined;
+        el.textContent = text;
+        resolve();
+      }
+      function checkMotion() {
+        if (motion && motion.matches) finish();
+      }
+      function tick() {
+        if (done) return;
+        if ((motion && motion.matches) || ++i >= text.length) return finish();
+        el.textContent = text.slice(0, i);
+        timer = setTimeout(tick, speed || 42);
+      }
+      if (motion && motion.matches) return finish();
+      stopPrompt = finish;
+      if (motion && motion.addEventListener) motion.addEventListener('change', checkMotion);
+      el.textContent = '';
+      timer = setTimeout(tick, 500 + (speed || 42));
     });
   }
 
@@ -758,7 +812,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
           '<div class="term-overlay-title">transporter-terminal v1.0 · docudrama</div>' +
           '<div class="term-overlay-protocol">' +
             '<span class="term-overlay-proto-text" id="term-overlay-proto-text"></span>' +
-            '<span class="term-overlay-cursor">|</span>' +
+            '<span class="term-overlay-cursor" aria-hidden="true">|</span>' +
           '</div>' +
           '<div class="term-overlay-divider"></div>' +
           '<div class="term-overlay-buttons">' +
@@ -788,7 +842,7 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
     // Start typewriter
     const protoText = overlay.querySelector('.term-overlay-proto-text');
     protoText.textContent = '';
-    setTimeout(() => typeOverlayText(protoText, '// SELECT YOUR MODE'), 500);
+    typeOverlayText(protoText, '// SELECT YOUR MODE');
   }
 
   function dismissOverlay(withNarration) {
@@ -892,12 +946,13 @@ Cloning an OpenClaw agent from EC2 to a local Mac Mini M4. Two containers, one m
   function wireGate(gate) {
     gate.querySelector('.term-overlay-narrate').onclick = (e) => { e.stopPropagation(); dismissOverlay(true); };
     gate.querySelector('.term-overlay-read').onclick = (e) => { e.stopPropagation(); dismissOverlay(false); };
+    gate.closest('article')?.setAttribute('data-terminal-ready', '');
   }
   wireGate(overlay);
 
   // Start the typewriter on the initial overlay
   const protoText = document.getElementById('term-overlay-proto-text');
-  setTimeout(() => typeOverlayText(protoText, '// SELECT YOUR MODE'), 500);
+  typeOverlayText(protoText, '// SELECT YOUR MODE');
 })();
 </script>
 
