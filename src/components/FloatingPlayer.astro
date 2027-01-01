@@ -10,7 +10,7 @@
 ---
 
 <div id="fp" aria-hidden="true" inert>
-  <button id="fp-btn" aria-label="Play narration">
+  <button type="button" id="fp-btn" aria-label="Play narration">
     <svg class="fp-ico fp-play" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
     <svg class="fp-ico fp-pause" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
   </button>
@@ -19,9 +19,9 @@
     <div id="fp-times"><span id="fp-cur">0:00</span><span id="fp-tot">--:--</span></div>
   </div>
   <div id="fp-speeds">
-    <button class="fp-speed" data-speed="1">1x</button>
-    <button class="fp-speed" data-speed="1.25">1.25x</button>
-    <button class="fp-speed" data-speed="1.5">1.5x</button>
+    <button type="button" class="fp-speed" data-speed="1">1x</button>
+    <button type="button" class="fp-speed" data-speed="1.25">1.25x</button>
+    <button type="button" class="fp-speed" data-speed="1.5">1.5x</button>
   </div>
 </div>
 
@@ -163,13 +163,47 @@
 
     // show when the in-page player has scrolled up past the viewport
     var pastIt = false;
+    function syncVisibility() {
+      // Never hide a focused control, even on a quick jump past the player.
+      var shown = pastIt || (document.activeElement && fp.contains(document.activeElement));
+      fp.classList.toggle('fp-on', !!shown);
+      fp.setAttribute('aria-hidden', shown ? 'false' : 'true');
+      fp.inert = !shown;
+    }
+    function returnFocus() {
+      var focused = document.activeElement;
+      if (!focused || !fp.contains(focused)) return;
+      var target = focused === btn ? inPageButton : null;
+      if (focused === track && inlineReady() && hasDuration()) {
+        var railBox = inlineTrack.getBoundingClientRect();
+        var clip = scrubber.getBoundingClientRect();
+        if (railBox.top >= clip.top && railBox.bottom <= clip.bottom) target = inlineTrack;
+      }
+      if (focused.classList.contains('fp-speed')) {
+        inPage.querySelectorAll('.speed-btn').forEach(function (b) {
+          if (b.dataset.speed === focused.dataset.speed) target = b;
+        });
+      }
+      if (!target || target.disabled) return;
+      var box = target.getBoundingClientRect();
+      var nav = document.querySelector('.site-nav');
+      var top = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+      if (box.width && box.height && box.top >= top && box.bottom <= window.innerHeight &&
+          box.left >= 0 && box.right <= window.innerWidth) {
+        target.focus({ preventScroll: true });
+      }
+    }
+    fp.addEventListener('focusout', function (event) {
+      // During native Tab navigation activeElement can briefly be the body.
+      if (event.relatedTarget && fp.contains(event.relatedTarget)) return;
+      Promise.resolve().then(syncVisibility);
+    });
     var io = new IntersectionObserver(function (entries) {
-      var e = entries[0];
+      var e = entries[entries.length - 1];
       pastIt = !e.isIntersecting && e.boundingClientRect.bottom < 120;
-      fp.classList.toggle('fp-on', pastIt);
-      fp.setAttribute('aria-hidden', pastIt ? 'false' : 'true');
-      fp.inert = !pastIt;
-    }, { threshold: 0, rootMargin: '-70px 0px 0px 0px' });
+      if (e.isIntersecting) returnFocus();
+      syncVisibility();
+    }, { threshold: [0, 1], rootMargin: '-70px 0px 0px 0px' });
     io.observe(inPage);
 
     // The legacy essay buttons call lpToggle. Share one implementation with
@@ -227,14 +261,14 @@
 
     // speed: drive the audio; mirror state from ratechange (covers in-page clicks too)
     var speeds = fp.querySelectorAll('.fp-speed');
+    function markSpeed(b) {
+      var selected = parseFloat(b.dataset.speed) === audio.playbackRate;
+      b.classList.toggle('active', selected);
+      b.setAttribute('aria-pressed', String(selected));
+    }
     function paintSpeed() {
-      speeds.forEach(function (b) {
-        b.classList.toggle('active', parseFloat(b.dataset.speed) === audio.playbackRate);
-      });
-      // keep the in-page speed buttons honest when the change came from here
-      document.querySelectorAll('.speed-btn').forEach(function (b) {
-        b.classList.toggle('active', parseFloat(b.dataset.speed) === audio.playbackRate);
-      });
+      speeds.forEach(markSpeed);
+      document.querySelectorAll('.speed-btn').forEach(markSpeed);
     }
     speeds.forEach(function (b) {
       b.addEventListener('click', function () { audio.playbackRate = parseFloat(b.dataset.speed); });
@@ -242,5 +276,70 @@
     audio.addEventListener('ratechange', paintSpeed);
     paintSpeed();
     paintPlay();
+
+    // Keep both progress controls in sync without starting or pausing narration.
+    var inlineTrack = document.getElementById('lp-track');
+    var rails = [track, inlineTrack].filter(Boolean);
+    function hasDuration() {
+      return !audio.error && Number.isFinite(audio.duration) && audio.duration > 0;
+    }
+    function inlineReady() {
+      return !!(inlineTrack && scrubber && scrubber.classList.contains('active'));
+    }
+    function describeTime(seconds) {
+      return Math.floor(seconds / 60) + ' min ' + Math.floor(seconds % 60) + ' sec';
+    }
+    function paintSeek() {
+      var ready = hasDuration();
+      var max = ready ? audio.duration : 0;
+      var value = Number.isFinite(audio.currentTime) ? Math.max(0, Math.min(max, audio.currentTime)) : 0;
+      var description = ready ? describeTime(value) + ' of ' + describeTime(max) : 'Duration unavailable';
+      rails.forEach(function (rail) {
+        var hidden = rail === inlineTrack && !inlineReady();
+        function set(name, v) {
+          if (rail.getAttribute(name) !== String(v)) rail.setAttribute(name, String(v));
+        }
+        set('tabindex', !hidden && ready ? 0 : -1);
+        if (rail === inlineTrack && rail.inert !== hidden) rail.inert = hidden;
+        set('aria-disabled', !ready);
+        set('aria-valuemax', max);
+        set('aria-valuenow', ready && value === max ? max : Math.floor(value));
+        set('aria-valuetext', description);
+      });
+    }
+    rails.forEach(function (rail) {
+      rail.setAttribute('role', 'slider');
+      rail.setAttribute('aria-label', 'Seek narration');
+      rail.setAttribute('aria-valuemin', '0');
+      // Keep the ring inside the clipped inline scrubber.
+      rail.addEventListener('focus', function () {
+        rail.style.outline = '2px solid #78dcff';
+        rail.style.outlineOffset = '-2px';
+      });
+      rail.addEventListener('blur', function () {
+        rail.style.outline = '';
+        rail.style.outlineOffset = '';
+      });
+      rail.addEventListener('keydown', function (event) {
+        if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey ||
+            event.metaKey || event.shiftKey || !hasDuration() || !Number.isFinite(audio.currentTime)) return;
+        if (rail === track ? fp.inert : !inlineReady()) return;
+        var next = audio.currentTime;
+        switch (event.key) {
+          case 'ArrowLeft': case 'ArrowDown': next -= 5; break;
+          case 'ArrowRight': case 'ArrowUp': next += 5; break;
+          case 'Home': next = 0; break;
+          case 'End': next = audio.duration; break;
+          default: return;
+        }
+        event.preventDefault();
+        audio.currentTime = Math.max(0, Math.min(audio.duration, next));
+        paintSeek();
+      });
+    });
+    ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked', 'play', 'emptied', 'error'].forEach(function (name) {
+      audio.addEventListener(name, paintSeek);
+    });
+    paintSeek();
   })();
 </script>

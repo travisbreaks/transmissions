@@ -1,12 +1,13 @@
 ---
 import { getCollection, render } from 'astro:content'
+import { terminalLines } from '../lib/feed-scene'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import SEOHead from '../components/SEOHead.astro'
 import EmailCapture from '../components/EmailCapture.astro'
 import ReadAlong from '../components/ReadAlong.astro'
 import FloatingPlayer from '../components/FloatingPlayer.astro'
 import { published, publicationDate } from '../lib/published'
-import { cleanProse, completeExcerpt, proseWordCount, readMinutes } from '../lib/prose'
+import { cleanProse, completeExcerpt, proseWordCount, readMinutes, shortenedDescription } from '../lib/prose'
 import terminalPlayback from '../lib/terminal-playback.js?raw'
 
 export async function getStaticPaths() {
@@ -29,6 +30,21 @@ const referenceGroups = [
 const caseHeadings = headings.filter(heading => heading.depth === 2 && /^Case \d+:/.test(heading.text))
 const isTerminal = entry.data.tags.includes('terminal')
 const hasTerminalPlayer = isTerminal && (entry.body ?? '').includes('id="term-replay"')
+// Keep the published introduction and the recap shortcut ahead of the dialogue.
+// Split only the three already-rendered HTML fragments that contain a full gate.
+function readingForPlayer() {
+  const rendered = entry.rendered
+  if (!rendered?.html || rendered.metadata?.imagePaths?.length) throw Error('Check terminal HTML')
+  const marker = '<div class="term-overlay" id="term-overlay">'
+  const offset = rendered.html.indexOf(marker)
+  if (offset < 0 || offset !== rendered.html.lastIndexOf(marker)) throw Error('Check terminal gate')
+  return {
+    intro: rendered.html.slice(0, offset),
+    player: rendered.html.slice(offset),
+    lines: terminalLines(entry.body ?? ''),
+  }
+}
+const reading = hasTerminalPlayer ? readingForPlayer() : null
 const backUrl = isTerminal ? '/transmissions/terminal/' : '/transmissions/'
 const backLabel = isTerminal ? 'TERMINAL' : 'ALL TRANSMISSIONS'
 const backLabelFull = isTerminal ? 'BACK TO TERMINAL' : 'BACK TO ARCHIVE'
@@ -45,7 +61,7 @@ function generateDescription(body: string | undefined, keyQuote: string): string
   const boundary = Math.max(lastPeriod, lastQuestion)
   const preview = boundary > 80
     ? clean.substring(0, boundary + 1)
-    : cut.replace(/\s+\S*$/, '') + '...'
+    : shortenedDescription(clean)
   return completeExcerpt(preview, clean, 155)
 }
 
@@ -62,6 +78,9 @@ const formattedDate = entry.data.date.toLocaleDateString('en-US', {
 const isoDate = entry.data.date.toISOString().slice(0, monthOnly ? 7 : 10)
 
 const archiveDate = monthOnly || entry.data.date_role === 'archive'
+// Preserve the date precision printed on the card.
+const cardDate = monthOnly ? `Archive month ${isoDate}` : archiveDate ? `Archive date ${isoDate}` : isoDate
+const imageAlt = `${entry.data.title} (${cardDate}). In gold on black, “${entry.data.key_quote}”`
 const publishedOn = publicationDate(entry.data)
 const citationDate = publishedOn
   ? publishedOn.toLocaleDateString('en-US', { timeZone: 'UTC', dateStyle: 'long' })
@@ -82,6 +101,7 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     datePublished={publishedOn?.toISOString().split('T')[0]}
     tags={entry.data.tags}
     image={`https://assets.travisbreaks.com/transmissions/og/${entry.slug}-og.png${archiveDate ? "?v=20261222" : ""}`}
+    imageAlt={imageAlt}
     wordCount={wordCount}
     readTime={readTime}
   />
@@ -95,7 +115,7 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     <!-- Header -->
     <header class="transmission-header">
       <div class="meta-line font-code">
-        <time datetime={isoDate}>{monthOnly ? 'Archive month · ' : archiveDate ? 'Archive date · ' : ''}{formattedDate}</time>
+        {entry.data.form === 'seed' && <span class="entry-form">Seed (premise in the queue){' '}</span>}<time datetime={isoDate}>{monthOnly ? 'Archive month · ' : archiveDate ? 'Archive date · ' : ''}{formattedDate}</time>
         <span class="meta-sep">&middot;</span>
         <span>{hasTerminalPlayer ? 'interactive terminal' : `${readTime} min read`}</span>
       </div>
@@ -115,7 +135,7 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     </blockquote>
 
     {entry.data.note && (
-      <aside class="correction font-body">
+      <aside class="correction font-body" aria-label="Article note">
         <p>{entry.data.note}</p>
       </aside>
     )}
@@ -125,11 +145,105 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     {hasTerminalPlayer && <script is:inline set:html={terminalPlayback} />}
     <!-- Content -->
     <div class="content font-body">
-      <Content />
+      {reading ? (
+        <><Fragment set:html={reading.intro} />
+          <style is:inline>
+            article:not([data-terminal-ready]) #term-overlay,
+            article:not([data-terminal-ready]) #term-replay,
+            article:not([data-terminal-ready]) .term-jump,
+            article[data-terminal-ready] #terminal-reading { display: none !important; }
+            article[data-terminal-ready] .moltbook-embed:not([style]) {
+              display: none;
+              opacity: 0;
+            }
+            #terminal-reading { line-height: 1.8; overflow-wrap: anywhere; }
+            #terminal-reading p { margin: 1.25rem 0; }
+            #terminal-reading strong, #terminal-reading b { display: block; color: var(--cyan); }
+            #terminal-reading .line-copy { white-space: pre-wrap; }
+          </style>
+          <section id="terminal-reading" class="font-body" aria-labelledby="reading-heading">
+            <h2 id="reading-heading">On-screen dialogue</h2>
+            {reading.lines.map(line => (
+              <p>
+                {line.display && <strong class="font-code">{line.display}{line.model && ' ' + line.model}</strong>}
+                {line.card && <b>{line.card}</b>}
+                <span class="line-copy">{line.text}</span>
+              </p>
+            ))}
+          </section>
+          <Fragment set:html={reading.player} />
+          <style is:inline>
+            #term-overlay { overflow-y: auto; }
+            #term-overlay .term-overlay-content { margin: auto; }
+            #term-overlay .term-transcript, #terminal-reading .term-transcript {
+              color: #e0e0e0; background: #101720; border: 1px solid #59969e;
+              min-height: 44px; padding: .6rem 1rem; font: inherit; line-height: 1.4;
+              cursor: pointer; border-radius: 4px;
+            }
+            #term-overlay button:focus-visible, #terminal-reading .term-transcript:focus-visible {
+              outline: 3px solid #05d9e8; outline-offset: 3px;
+            }
+            #reading-heading { scroll-margin-top: 5rem; }
+          </style>
+          <script is:inline>
+            (() => {
+              const gate = document.getElementById('term-overlay');
+              const article = gate?.closest('article');
+              const controls = gate?.querySelector('.term-overlay-content');
+              const body = article?.querySelector('#term-body');
+              const copy = article?.querySelector('#terminal-reading');
+              const heading = copy?.querySelector('#reading-heading');
+              if (!controls || !body || !heading || controls.querySelector('.term-transcript')) return;
+
+              function button(label, target) {
+                const el = document.createElement('button');
+                el.type = 'button';
+                el.className = 'term-transcript';
+                el.textContent = label;
+                el.setAttribute('aria-controls', target.id);
+                return el;
+              }
+              const read = button('Read transcript without animation', copy);
+              const back = button('Show replay choices', gate);
+              const post = article.querySelector('.moltbook-embed');
+              let reading = false;
+              gate.addEventListener('click', event => {
+                if (!reading) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+              }, true);
+              read.addEventListener('click', () => {
+                if (!article.hasAttribute('data-terminal-ready') || body.hasAttribute('data-started')
+                    || gate.classList.contains('term-overlay-out')) return;
+                reading = true;
+                gate.inert = true;
+                article.removeAttribute('data-terminal-ready');
+                post?.style.removeProperty('display');
+                post?.style.removeProperty('opacity');
+                back.hidden = false;
+                heading.tabIndex = -1;
+                heading.focus();
+              });
+              back.addEventListener('click', () => {
+                if (!reading) return;
+                reading = false;
+                back.hidden = true;
+                if (post && !post.style.length) post.removeAttribute('style');
+                article.setAttribute('data-terminal-ready', '');
+                gate.inert = false;
+                read.focus();
+              });
+              back.hidden = true;
+              heading.after(back);
+              controls.append(read);
+            })();
+          </script>
+        </>
+      ) : <Content />}
     </div>
 
     {entry.data.corrected && (
-      <aside class="correction font-body">
+      <aside class="correction font-body" aria-label="Correction">
         <p>{entry.data.corrected}</p>
       </aside>
     )}
@@ -186,7 +300,7 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     />
 
     <!-- Footer nav -->
-    <nav class="entry-footer">
+    <nav class="entry-footer" aria-label={isTerminal ? 'Return to Terminal' : 'Return to archive'}>
       <a href={backUrl} class="back-link font-code">
         &larr; {backLabelFull}
       </a>

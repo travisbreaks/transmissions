@@ -59,3 +59,32 @@ export function dialogue(script: string, escape: (s: string) => string) {
     return before + '<p>' + (boot ? '' : label) + escape(text).replaceAll('\n', '<br>') + '</p>'
   }).join('\n')
 }
+
+// Use the feed's static parser for the page too. Return only the literal
+// on-screen strings. Astro escapes each field as ordinary text.
+export function terminalLines(body: string) {
+  const scripts = Array.from(body.matchAll(/<script>([\s\S]*?)<\/script>/g))
+  if (scripts.length !== 1) throw Error('Check terminal script')
+  const script = scripts[0][1]
+  const people = fields(data(script, 'SPEAKER_META'))
+  const rows = data(script, 'TRANSCRIPT')
+  if (rows.type !== 'ArrayExpression' || !rows.elements.length) throw Error('Missing terminal dialogue')
+  function label(v: Expression | undefined, allowEmpty = false) {
+    const value = string(v)
+    if ((!allowEmpty && !value.trim()) || value.includes('\0')) throw Error('Check terminal text')
+    return value
+  }
+  return rows.elements.map(row => {
+    if (row?.type !== 'ObjectExpression') throw Error('Check dialogue row')
+    const values = fields(row)
+    if (values.has('__proto__')) throw Error('Unexpected dialogue key')
+    const speaker = label(values.get('speaker'))
+    const role = speaker === 'system' ? null : fields(people.get(speaker))
+    return {
+      display: role ? label(role.get('display')) : '',
+      model: role ? label(role.get('model'), true) : '',
+      card: values.has('card') ? label(values.get('card')) : '',
+      text: label(values.get('text')),
+    }
+  })
+}

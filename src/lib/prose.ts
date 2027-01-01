@@ -99,6 +99,23 @@ export function cleanProse(body: string): string {
   return proseParagraphs(body).join(' ')
 }
 
+// Reserve room for the ellipsis in generated descriptions. When a sentence
+// fits at the boundary, keep its punctuation without appending another stop.
+export function shortenedDescription(prose: string): string {
+  const limit = 155
+  const chars = Array.from(prose)
+  if (chars.length <= limit) return prose
+  const prefix = (n: number) => {
+    const raw = chars.slice(0, n).join('')
+    if (/\s/u.test(chars[n])) return raw.trimEnd()
+    return raw.replace(/\s+\S*$/u, '').trimEnd()
+  }
+  const end = prefix(limit)
+  if (/[.!?]["”]?$/u.test(end)) return end
+  const stem = prefix(limit - 3).replace(/[,;:]+$/u, '')
+  return /[.!?]["”]?$/u.test(stem) ? stem : stem + '...'
+}
+
 // Keep the original excerpt unless a cut leaves a double quotation open.
 // Copy a complete prefix from the prose without adding new punctuation.
 export function completeExcerpt(preview: string, prose: string, limit: number): string {
@@ -120,7 +137,15 @@ export function completeExcerpt(preview: string, prose: string, limit: number): 
 }
 
 export function proseWordCount(body: string): number {
-  const prose = cleanProse(body)
+  // Count the text of the archive's headings and numbered items, without
+  // Markdown labels. Protect literal angle brackets in inline code from
+  // HTML stripping. Leave excerpts and the narration extractor unchanged.
+  const readable = body
+    .replace(/^ {0,3}(?:#{1,6}|[0-9]{1,9}[.)])[ \t]+/gm, '')
+    .replace(/`([^`\n]+)`/g, (_, code: string) =>
+      '`' + code.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '`',
+    )
+  const prose = cleanProse(readable)
   return prose ? prose.split(/\s+/).length : 0
 }
 

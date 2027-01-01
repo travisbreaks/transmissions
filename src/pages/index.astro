@@ -49,14 +49,36 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
 ---
 
 <BaseLayout>
-  <SEOHead
-    slot="head"
-    title="TRANSMISSIONS"
-    description={description}
-    url="https://travisbreaks.org/transmissions/"
-    type="website"
-    image="https://assets.travisbreaks.com/github/transmissions-og.png"
-  />
+  <Fragment slot="head">
+    <SEOHead
+      title="TRANSMISSIONS"
+      description={description}
+      url="https://travisbreaks.org/transmissions/"
+      type="website"
+      image="https://assets.travisbreaks.com/transmissions/og/archive-13b93c0cf670.png"
+    />
+    <style is:inline>
+      #archive-filters[hidden], #queue-choice[hidden], #queue-caption[hidden] { display: none !important; }
+      #queue-choice {
+        width: 1.125rem;
+        height: 1.125rem;
+        vertical-align: middle;
+        accent-color: var(--cyan);
+      }
+      #queue-choice:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+      #queue-caption:not([hidden]) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 0.75rem;
+        color: var(--text-primary);
+        cursor: pointer;
+      }
+      #queue-choice:not([hidden]):checked ~ #transmission-grid[data-view="written"] .card-seed {
+        display: flex !important;
+      }
+    </style>
+  </Fragment>
 
   <div class="archive">
     <!-- Header -->
@@ -71,14 +93,19 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
       </p>
     </header>
 
-    <!-- Filter bar -->
-    <div class="filter-bar glass-card corner-accents" style="position:relative;z-index:10;">
+    <!-- Written stays first. The native choice works even when the filters never start. -->
+    <input id="queue-choice" type="checkbox" aria-controls="transmission-grid" />
+    <label id="queue-caption" for="queue-choice" class="font-code">Include the queue ({queueCount})</label>
+
+    <div id="archive-filters" hidden class="filter-bar glass-card corner-accents" style="position:relative;z-index:10;">
       <div class="search-wrapper">
         <input
           type="text"
           id="search-input"
+          aria-label="Search transmissions"
           class="search-input font-code"
-          placeholder="SEARCH TRANSMISSIONS..."
+          placeholder="SEARCH OR TRY #057"
+          aria-description="Use #057 to find a specific transmission by number."
           autocomplete="off"
         />
       </div>
@@ -87,18 +114,18 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
         <!-- Default view is the written essays. The queue is one click away, not
              gone: a seed is announced, not hidden. -->
         <div class="view-toggle" role="group" aria-label="Which transmissions to show">
-          <button class="view-btn font-code active" data-view="written" aria-pressed="true">WRITTEN</button>
-          <button class="view-btn font-code" data-view="all" aria-pressed="false">ALL</button>
+          <button type="button" class="view-btn font-code active" data-view="written" aria-pressed="true">WRITTEN</button>
+          <button type="button" class="view-btn font-code" data-view="all" aria-pressed="false">ALL</button>
         </div>
 
         <div class="filter-dropdowns">
           <div class="tag-dropdown" id="tag-dropdown">
-            <button class="filter-select font-code" id="tag-toggle">
-              TAGS <span class="tag-count" id="tag-count"></span> <span class="dropdown-arrow">&#9662;</span>
+            <button type="button" class="filter-select font-code" id="tag-toggle" aria-expanded="false" aria-controls="tag-panel">
+              TAGS <span class="tag-count" id="tag-count"></span> <span class="dropdown-arrow" aria-hidden="true">&#9662;</span>
             </button>
             <div class="tag-panel" id="tag-panel">
               {allTags.map(tag => (
-                <button class="tag-btn font-code" data-filter-tag={tag}>
+                <button type="button" class="tag-btn font-code" data-filter-tag={tag} aria-pressed="false">
                   {tag}
                 </button>
               ))}
@@ -121,6 +148,10 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
       variant="modal"
       copy={`${writtenCount} transmissions and counting.`}
     />
+
+    <!-- Announce the settled result, never the animated counter. -->
+    <span id="filter-status" role="status" aria-atomic="true"
+      style="position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;"></span>
 
     <!-- Grid -->
     <div class="grid" id="transmission-grid" data-view="written">
@@ -152,12 +183,14 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
 </BaseLayout>
 
 <script>
+  function byId(id: string) { return document.getElementById(id) }
+
   // As soon as the reader filters, only the filter owns the count.
   let hasFiltered = false
 
   // Simple count-up animation: 0 → target over ~1.5s with eased timing
   ;(function initCounter() {
-    const el = document.getElementById('count-display')
+    const el = byId('count-display')
     if (!el) return
     const target = parseInt(el.dataset.target || '0', 10)
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -185,25 +218,33 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
   })()
 
   // Client-side search, filter, and sort (vanilla JS — progressive enhancement)
-  const searchInput = document.getElementById('search-input') as HTMLInputElement
-  const grid = document.getElementById('transmission-grid')!
+  const searchInput = byId('search-input') as HTMLInputElement
+  const grid = byId('transmission-grid')!
   // Placeholder cards (announced, unpublished) sit in number order but stay
   // outside search, sort, and both counts. They hide while a filter is active so
   // a narrowed view never shows an unrelated coming-soon card.
   const cards = Array.from(grid.querySelectorAll('.card:not(.card-upcoming)')) as HTMLElement[]
   const upcomingCards = Array.from(grid.querySelectorAll('.card-upcoming')) as HTMLElement[]
   const tagBtns = document.querySelectorAll('[data-filter-tag]')
-  const sortSelect = document.getElementById('sort-select') as HTMLSelectElement
-  const visibleCount = document.getElementById('count-display')!
-  const queueDisplay = document.getElementById('queue-display')!
-  const emptyState = document.getElementById('empty-state')!
+  const sortSelect = byId('sort-select') as HTMLSelectElement
+  const visibleCount = byId('count-display')!
+  const queueDisplay = byId('queue-display')!
+  const emptyState = byId('empty-state')!
+  const filterStatus = byId('filter-status')!
+  let statusTimer: number | undefined
 
   const cardNumber = (el: HTMLElement) => parseInt(el.dataset.number || '0', 10)
 
   let activeTags = new Set<string>()
 
+  // Match pasted text without joining separate lines or changing displayed copy.
+  const searchText = (text?: string) => (text || '').toLowerCase()
+    .replace(/[‘’]/g, "'").replace(/[‐‑]/g, '-').replace(/[^\S\r\n]+/g, ' ')
+
   function filterAndSort() {
-    const query = searchInput.value.toLowerCase().trim()
+    const query = searchText(searchInput.value).trim()
+    // Explicit numbers narrow to one card. Bare searches retain textual references.
+    const exact = /^#\s*\d{1,3}$/.test(query)
     let visibleWritten = 0
     let visibleQueue = 0
 
@@ -211,16 +252,13 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     for (const card of upcomingCards) card.style.display = narrowed ? 'none' : ''
 
     for (const card of cards) {
-      const title = card.dataset.title || ''
-      const summary = card.dataset.summary || ''
+      const { title, summary, extra } = card.dataset
       const cardTags = (card.dataset.tags || '').split(',')
 
       // Search match
-      const matchesSearch = !query
-        || title.includes(query)
-        || summary.includes(query)
-        || (card.dataset.extra || '').includes(query)
-        || cardTags.some(t => t.includes(query))
+      const matchesSearch = exact ? cardNumber(card) === Number(query.slice(1)) : !query
+        || card.dataset.number === query
+        || [title, summary, extra, ...cardTags].some(field => searchText(field).includes(query))
 
       // Tag match (all active tags must be present)
       const matchesTags = activeTags.size === 0
@@ -243,9 +281,21 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     // not fill the grid: say so instead of showing an empty page.
     const shown = grid.dataset.view === 'written' ? visibleWritten : visibleWritten + visibleQueue
     emptyState.textContent = shown === 0 && visibleQueue > 0
-      ? `NOTHING WRITTEN YET. ${visibleQueue} IN THE QUEUE MATCH.`
+      ? `NOTHING WRITTEN YET. SELECT ALL TO SEE ${visibleQueue} IN THE QUEUE.`
       : 'NO TRANSMISSIONS FOUND'
     emptyState.style.display = shown === 0 ? '' : 'none'
+
+    // Wait for typing to pause. The queue stays hidden in the written view.
+    window.clearTimeout(statusTimer)
+    statusTimer = window.setTimeout(() => {
+      filterStatus.textContent = shown === 0
+        ? visibleQueue > 0
+          ? `No written matches. Select All to see ${visibleQueue} in the queue.`
+          : 'No transmissions found.'
+        : grid.dataset.view === 'written'
+          ? `Showing ${visibleWritten} written.` + (visibleQueue ? ` Select All to include ${visibleQueue} in the queue.` : '')
+          : `Showing ${visibleWritten} written and ${visibleQueue} in the queue.`
+    }, 250)
 
     // Sort visible cards. Placeholder cards join the sort while they are shown,
     // so clearing a search returns them to their number position instead of
@@ -301,28 +351,51 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
         activeTags.add(tag)
         btn.classList.add('active')
       }
+      btn.setAttribute('aria-pressed', String(activeTags.has(tag)))
       // Update tag count badge
-      const countEl = document.getElementById('tag-count')
+      const countEl = byId('tag-count')
       if (countEl) countEl.textContent = activeTags.size > 0 ? `(${activeTags.size})` : ''
       filterAndSort()
     })
   })
 
   // Tag dropdown toggle
-  const tagToggle = document.getElementById('tag-toggle')
-  const tagPanel = document.getElementById('tag-panel')
-  if (tagToggle && tagPanel) {
-    tagToggle.addEventListener('click', (e) => {
-      e.stopPropagation()
-      tagPanel.classList.toggle('open')
+  const tagToggle = byId('tag-toggle')
+  const tagPanel = byId('tag-panel')
+  const dropdown = byId('tag-dropdown')
+  if (tagToggle && tagPanel && dropdown) {
+    const setOpen = (open: boolean) => {
+      tagPanel.classList.toggle('open', open)
+      tagToggle.setAttribute('aria-expanded', String(open))
+    }
+    tagToggle.addEventListener('click', () => setOpen(!tagPanel.classList.contains('open')))
+    dropdown.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.isComposing || !tagPanel.classList.contains('open')) return
+      e.preventDefault()
+      setOpen(false)
+      tagToggle.focus()
     })
 
-    // Close on outside click
-    document.addEventListener('click', (e) => {
-      if (!(e.target as HTMLElement).closest('#tag-dropdown')) {
-        tagPanel.classList.remove('open')
-      }
-    })
+    const closeOutside = (e: Event) => {
+      if (e.target instanceof Node && !dropdown.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('click', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+  }
+
+  // Only replace the native choice once all enhanced controls have listeners.
+  const choice = byId('queue-choice') as HTMLInputElement | null
+  const caption = byId('queue-caption')
+  const filters = byId('archive-filters')
+  const selectedView = Array.from(document.querySelectorAll<HTMLButtonElement>('.view-btn'))
+    .find(btn => btn.dataset.view === (choice?.checked ? 'all' : 'written'))
+  if (choice && caption && filters && selectedView) {
+    const transferFocus = document.activeElement === choice
+    if (choice.checked) selectedView.click()
+    filters.hidden = false
+    choice.hidden = true
+    caption.hidden = true
+    if (transferFocus) selectedView.focus({ preventScroll: true })
   }
 </script>
 

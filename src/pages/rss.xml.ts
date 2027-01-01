@@ -2,7 +2,7 @@ import { getCollection } from 'astro:content'
 import rss from '@astrojs/rss'
 import type { APIContext } from 'astro'
 import { published, publicationDate } from '../lib/published'
-import { cleanProse, completeExcerpt } from '../lib/prose'
+import { cleanProse, completeExcerpt, shortenedDescription } from '../lib/prose'
 import { readingForFeed } from '../lib/feed-reading'
 
 export async function GET(context: APIContext) {
@@ -32,7 +32,7 @@ export async function GET(context: APIContext) {
         t.data.description ||
         (clean.length <= 155
           ? clean
-          : completeExcerpt(clean.substring(0, 155).replace(/\s+\S*$/, '') + '...', clean, 155))
+          : completeExcerpt(shortenedDescription(clean), clean, 155))
       const link = `/transmissions/${t.slug}/`
       const articleUrl = new URL(link, context.site)
 
