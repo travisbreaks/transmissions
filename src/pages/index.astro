@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content'
 import { published, upcoming } from '../lib/published'
-import { cleanProse, readMinutes, summarize } from '../lib/prose'
+import { cleanProse, completeExcerpt, readMinutes, summarize } from '../lib/prose'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import SEOHead from '../components/SEOHead.astro'
 import TransmissionCard from '../components/TransmissionCard.astro'
@@ -26,6 +26,15 @@ const cards = [
   ...transmissions.map(t => ({ entry: t, announced: false })),
   ...announced.map(t => ({ entry: t, announced: true })),
 ].sort((a, b) => b.entry.data.id - a.entry.data.id)
+
+// Leave the original searchable terms intact when the visible summary stops earlier.
+function cardText(entry: (typeof entries)[number], isAnnounced: boolean) {
+  if (isAnnounced) return { summary: '' }
+  const body = entry.body ?? ''
+  if (entry.data.form === 'seed') return { summary: cleanProse(body) }
+  const searchSummary = summarize(body, 200)
+  return { summary: completeExcerpt(searchSummary, searchSummary, 200), searchSummary }
+}
 
 // Written essays and premises in the queue are counted separately: 74 in one
 // number reads as 74 essays. The announced card counts as neither until it ships.
@@ -56,8 +65,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
         <span class="title-prefix">03 //</span> TRANSMISSIONS
       </h1>
       <p class="archive-count font-code">
-        <span class="count-number" id="count-display" data-target={writtenCount}>0</span>
-        <span id="visible-count" style="display:none">{writtenCount}</span> WRITTEN
+        <span class="count-number" id="count-display" data-target={writtenCount}>{writtenCount}</span> WRITTEN
         <span class="count-sep">//</span>
         <span class="count-queue" id="queue-display">{queueCount}</span> IN THE QUEUE
       </p>
@@ -97,7 +105,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
             </div>
           </div>
 
-          <select id="sort-select" class="filter-select font-code">
+          <select id="sort-select" aria-label="Sort transmissions" class="filter-select font-code">
             <option value="number-desc">NUMBER</option>
             <option value="date-desc">NEWEST</option>
             <option value="date-asc">OLDEST</option>
@@ -129,12 +137,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
           readMinutes={readMinutes(t.body ?? '')}
           narrated={(t.body ?? '').includes('class="listen-player"')}
           citedBy={isAnnounced ? undefined : t.data.external_references?.find(ref => ref.kind === 'citation')?.publisher}
-          summary={isAnnounced
-            ? ''
-            : t.data.form === 'seed'
-              /* A seed's abstract IS its page for 39 of the 50: show it whole. */
-              ? cleanProse(t.body ?? '')
-              : summarize(t.body ?? '', 200)}
+          {...cardText(t, isAnnounced)}
           index={i}
           upcoming={isAnnounced}
         />
@@ -149,6 +152,9 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
 </BaseLayout>
 
 <script>
+  // As soon as the reader filters, only the filter owns the count.
+  let hasFiltered = false
+
   // Simple count-up animation: 0 → target over ~1.5s with eased timing
   ;(function initCounter() {
     const el = document.getElementById('count-display')
@@ -165,6 +171,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     const start = performance.now()
 
     function tick(now: number) {
+      if (hasFiltered) return
       const elapsed = now - start
       const progress = Math.min(elapsed / duration, 1)
       // Ease-out cubic for smooth deceleration
@@ -175,15 +182,6 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
 
     // Small delay so it's visible after page paint
     setTimeout(() => requestAnimationFrame(tick), 200)
-
-    // Mirror filter count changes (instant, no animation)
-    const hiddenCount = document.getElementById('visible-count')
-    if (hiddenCount) {
-      const observer = new MutationObserver(() => {
-        el!.textContent = hiddenCount.textContent || '0'
-      })
-      observer.observe(hiddenCount, { childList: true, characterData: true, subtree: true })
-    }
   })()
 
   // Client-side search, filter, and sort (vanilla JS — progressive enhancement)
@@ -196,7 +194,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
   const upcomingCards = Array.from(grid.querySelectorAll('.card-upcoming')) as HTMLElement[]
   const tagBtns = document.querySelectorAll('[data-filter-tag]')
   const sortSelect = document.getElementById('sort-select') as HTMLSelectElement
-  const visibleCount = document.getElementById('visible-count')!
+  const visibleCount = document.getElementById('count-display')!
   const queueDisplay = document.getElementById('queue-display')!
   const emptyState = document.getElementById('empty-state')!
 
@@ -237,6 +235,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
       }
     }
 
+    hasFiltered = true
     visibleCount.textContent = String(visibleWritten)
     queueDisplay.textContent = String(visibleQueue)
 

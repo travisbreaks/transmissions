@@ -8,6 +8,7 @@ interface Props {
   keyQuote: string
   description?: string
   summary: string
+  searchSummary?: string
   index?: number
   // Placeholder mode: announced but not published. No link, no prose, COMING SOON
   // in place of the key quote. See `upcoming()` in src/lib/published.ts.
@@ -22,10 +23,12 @@ interface Props {
 }
 
 const {
-  title, slug, date, archiveDate, tags, keyQuote, description, summary,
+  title, slug, date, archiveDate, tags, keyQuote, description, summary, searchSummary = summary,
   index = 0, upcoming = false, form = 'essay', readMinutes = 0, narrated = false, citedBy,
 } = Astro.props
 const CardTag = upcoming ? 'div' : 'a'
+// Keep the full repaired sentence without changing the archive's shared stylesheet URL.
+const showFullSummary = summary !== searchSummary
 const isSeed = !upcoming && form === 'seed'
 const slugNumber = slug.match(/^(\d+)/)?.[1]
 const displayNumber = slugNumber ? slugNumber.padStart(3, '0') : ''
@@ -49,7 +52,7 @@ const overflowCount = tags.length - 3
   data-date={date.toISOString()}
   data-number={displayNumber}
   data-form={upcoming ? 'upcoming' : form}
-  data-summary={upcoming ? '' : summary.toLowerCase()}
+  data-summary={upcoming ? '' : searchSummary.toLowerCase()}
   data-extra={upcoming ? undefined : [isSeed ? '' : keyQuote, description].filter(Boolean).join('\n').toLowerCase()}
   style={`animation-delay: ${index * 0.05}s`}
 >
@@ -75,7 +78,8 @@ const overflowCount = tags.length - 3
     <p class="card-abstract font-body">{summary}</p>
   ) : (
     <Fragment>
-      <p class="card-summary font-body">{summary}</p>
+      <p class="card-summary font-body" data-complete={showFullSummary || undefined}
+        style={showFullSummary ? 'display:block;overflow:visible;overflow-wrap:anywhere' : undefined}>{summary}</p>
       <blockquote class="card-quote font-body">
         &ldquo;{keyQuote}&rdquo;
       </blockquote>

@@ -6,7 +6,7 @@ import EmailCapture from '../components/EmailCapture.astro'
 import ReadAlong from '../components/ReadAlong.astro'
 import FloatingPlayer from '../components/FloatingPlayer.astro'
 import { published, publicationDate } from '../lib/published'
-import { cleanProse, proseWordCount, readMinutes } from '../lib/prose'
+import { cleanProse, completeExcerpt, proseWordCount, readMinutes } from '../lib/prose'
 import terminalPlayback from '../lib/terminal-playback.js?raw'
 
 export async function getStaticPaths() {
@@ -43,8 +43,10 @@ function generateDescription(body: string | undefined, keyQuote: string): string
   const lastPeriod = cut.lastIndexOf('.')
   const lastQuestion = cut.lastIndexOf('?')
   const boundary = Math.max(lastPeriod, lastQuestion)
-  if (boundary > 80) return clean.substring(0, boundary + 1)
-  return cut.replace(/\s+\S*$/, '') + '...'
+  const preview = boundary > 80
+    ? clean.substring(0, boundary + 1)
+    : cut.replace(/\s+\S*$/, '') + '...'
+  return completeExcerpt(preview, clean, 155)
 }
 
 const description = entry.data.description || generateDescription(entry.body, entry.data.key_quote)
