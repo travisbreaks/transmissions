@@ -2,7 +2,7 @@ import { getCollection } from 'astro:content'
 import rss from '@astrojs/rss'
 import type { APIContext } from 'astro'
 import { published, publicationDate } from '../lib/published'
-import { cleanProse } from '../lib/prose'
+import { cleanProse, completeExcerpt } from '../lib/prose'
 import { readingForFeed } from '../lib/feed-reading'
 
 export async function GET(context: APIContext) {
@@ -22,7 +22,7 @@ export async function GET(context: APIContext) {
     title: 'TRANSMISSIONS // PROTOCOL',
     description:
       'Philosophical transmissions on AI interaction, consciousness, grief, and creative process. By Travis Bonnet.',
-    site: context.site!,
+    site: new URL('/transmissions/', context.site),
     items: sorted.map((t) => {
       // Same defect the card summaries had: stripping markdown characters alone
       // left the audio player's control text ("Listen · ~13 min ... 0:00 --:--")
@@ -32,7 +32,7 @@ export async function GET(context: APIContext) {
         t.data.description ||
         (clean.length <= 155
           ? clean
-          : clean.substring(0, 155).replace(/\s+\S*$/, '') + '...')
+          : completeExcerpt(clean.substring(0, 155).replace(/\s+\S*$/, '') + '...', clean, 155))
       const link = `/transmissions/${t.slug}/`
       const articleUrl = new URL(link, context.site)
 

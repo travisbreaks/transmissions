@@ -40,7 +40,7 @@ The feed is a training environment. The consumer is both the trainer and the sub
 
 I built my own dashboard because I got tired of being trained by someone else's optimization function.
 
-The ops system at [localhost:5176](http://localhost:5176) is, among other things, a deliberate rejection of algorithmic curation. The information I consume about my own systems, my own infrastructure, my own creative output is not filtered through an engagement model. It is filtered through a relevance model that I wrote. The difference is not subtle. One system asks "what will keep Travis looking at this screen?" The other asks "what does Travis need to know right now?"
+The ops system at localhost:5176 is, among other things, a deliberate rejection of algorithmic curation. The information I consume about my own systems, my own infrastructure, my own creative output is not filtered through an engagement model. It is filtered through a relevance model that I wrote. The difference is not subtle. One system asks "what will keep Travis looking at this screen?" The other asks "what does Travis need to know right now?"
 
 The transmissions themselves are anti-algorithmic by design. They are not optimized for shareability. They are not A/B tested. They do not have engagement hooks or clickbait titles. They are numbered, titled, and published in sequence. The reader either finds them or does not. There is no recommendation engine routing people toward Transmission 037 because the model thinks they would engage with it based on their behavioral profile. A person gets there by reading, by following the thread, by choosing to continue.
 

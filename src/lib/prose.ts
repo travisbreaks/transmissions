@@ -99,6 +99,26 @@ export function cleanProse(body: string): string {
   return proseParagraphs(body).join(' ')
 }
 
+// Keep the original excerpt unless a cut leaves a double quotation open.
+// Copy a complete prefix from the prose without adding new punctuation.
+export function completeExcerpt(preview: string, prose: string, limit: number): string {
+  const balanced = (s: string) =>
+    (s.match(/"/g)?.length ?? 0) % 2 === 0 &&
+    (s.match(/“/g)?.length ?? 0) === (s.match(/”/g)?.length ?? 0)
+  if (balanced(preview)) return preview
+
+  let end = 0
+  for (const match of prose.matchAll(/[.!?]["”]?(?=\s|$)/gu)) {
+    const pos = match.index + match[0].length
+    if (pos > limit) break
+    if (!balanced(prose.slice(0, pos))) continue
+    // A lowercase continuation after a quote may still belong to this sentence.
+    if (/["”]$/u.test(match[0]) && /^\s*\p{Ll}/u.test(prose.slice(pos))) continue
+    end = pos
+  }
+  return end ? prose.slice(0, end) : preview
+}
+
 export function proseWordCount(body: string): number {
   const prose = cleanProse(body)
   return prose ? prose.split(/\s+/).length : 0
