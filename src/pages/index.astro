@@ -343,12 +343,21 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
         }
       })
 
-    // Re-append in order
-    for (const card of sorted) grid.appendChild(card)
+    // A history restore may re-sort the grid while a link has focus.
+    // Leave that card attached and position its siblings around it.
+    let anchor = sorted.find(card => card.contains(document.activeElement)) ?? null
+    for (const card of sorted) {
+      if (card === anchor) anchor = null
+      else grid.insertBefore(card, anchor)
+    }
+  }
+
+  function on(target: EventTarget, event: string, handler: EventListener) {
+    target.addEventListener(event, handler)
   }
 
   // Keep the reader's sort and view when clearing a search.
-  byId('clear-matches')!.addEventListener('click', () => {
+  on(byId('clear-matches')!, 'click', () => {
     if (emptyActions.hidden) return
     searchInput.value = ''
     activeTags.clear()
@@ -356,22 +365,22 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     searchInput.focus()
   })
 
-  includeMatches.addEventListener('click', () => {
+  on(includeMatches, 'click', () => {
     if (emptyActions.hidden || includeMatches.hidden) return
     const all = views.find(b => b.dataset.view === 'all')
     all?.click()
     all?.focus()
   })
 
-  searchInput.addEventListener('input', filterAndSort)
-  sortSelect.addEventListener('change', filterAndSort)
+  on(searchInput, 'input', filterAndSort)
+  on(sortSelect, 'change', filterAndSort)
 
   function pressed(button: Element, on: boolean) {
     button.classList.toggle('active', on)
     button.setAttribute('aria-pressed', String(on))
   }
   views.forEach(btn => {
-    btn.addEventListener('click', () => {
+    on(btn, 'click', () => {
       grid.dataset.view = btn.dataset.view!
       views.forEach(b => {
         const on = b === btn
@@ -391,7 +400,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
   }
 
   tagBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
+    on(btn, 'click', () => {
       const tag = (btn as HTMLElement).dataset.filterTag!
       if (activeTags.has(tag)) activeTags.delete(tag)
       else activeTags.add(tag)
@@ -408,7 +417,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
       tagPanel.classList.toggle('open', open)
       tagToggle.setAttribute('aria-expanded', String(open))
     }
-    tagToggle.addEventListener('click', () => setOpen(!tagPanel.classList.contains('open')))
+    on(tagToggle, 'click', () => setOpen(!tagPanel.classList.contains('open')))
     dropdown.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.isComposing || !tagPanel.classList.contains('open')) return
       e.preventDefault()
@@ -419,8 +428,8 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     const closeOutside = (e: Event) => {
       if (e.target instanceof Node && !dropdown.contains(e.target)) setOpen(false)
     }
-    document.addEventListener('click', closeOutside)
-    document.addEventListener('focusin', closeOutside)
+    on(document, 'click', closeOutside)
+    on(document, 'focusin', closeOutside)
   }
 
   // Only replace the native choice once all enhanced controls have listeners.
@@ -433,7 +442,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     const transferFocus = document.activeElement === choice
     if (choice.checked) selectedView.click()
     else syncControls()
-    window.addEventListener('pageshow', () => setTimeout(syncControls, 0))
+    on(window, 'pageshow', () => setTimeout(syncControls, 0))
     filters.hidden = false
     choice.hidden = true
     caption.hidden = true
