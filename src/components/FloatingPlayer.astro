@@ -139,6 +139,10 @@
     var inPageButton = document.getElementById('listen-btn');
     if (!inPageButton) { fp.remove(); return; }
     var narrationLabel = inPageButton.getAttribute('aria-label') || 'Play narration';
+    var listenMeta = inPageButton.querySelector('.listen-meta');
+    var listenVerb = listenMeta && listenMeta.firstElementChild;
+    var standardListen = narrationLabel === 'Play narration' && listenVerb &&
+      listenVerb.textContent.trim() === 'Listen' && listenMeta.querySelector('.listen-dur');
     var scrubber = document.getElementById('lp-scrubber');
     var playIco = fp.querySelector('.fp-play');
     var pauseIco = fp.querySelector('.fp-pause');
@@ -228,7 +232,12 @@
       var label = playing ? narrationLabel.replace(/^Play\b/, 'Pause') : narrationLabel;
       btn.setAttribute('aria-label', label);
       btn.title = label;
-      inPageButton.setAttribute('aria-label', label);
+      if (standardListen) {
+        listenVerb.textContent = playing ? 'Pause' : 'Listen';
+        inPageButton.setAttribute('aria-label', listenMeta.textContent.trim() + ' narration');
+      } else {
+        inPageButton.setAttribute('aria-label', label);
+      }
       inPageButton.classList.toggle('playing', playing);
       inPageButton.querySelector('.icon-play').style.display = playing ? 'none' : 'block';
       inPageButton.querySelector('.icon-pause').style.display = playing ? 'block' : 'none';

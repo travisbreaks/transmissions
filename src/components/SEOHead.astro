@@ -13,7 +13,10 @@ interface Props {
 }
 
 const { title, description, url, type = 'website', datePublished, tags, image, wordCount, readTime } = Astro.props
-const fullTitle = `${title} | TRANSMISSIONS // PROTOCOL`
+const archiveTitle = 'TRANSMISSIONS // PROTOCOL'
+const fullTitle = type === 'website' && url === 'https://travisbreaks.org/transmissions/' && title === 'TRANSMISSIONS'
+  ? archiveTitle
+  : `${title} | ${archiveTitle}`
 // The numbered article cards use a 2x render. Both collection cards use 1x.
 const articleCard = image && /^https:\/\/assets\.travisbreaks\.com\/transmissions\/og\/[0-9]{3,4}-(?:[a-z0-9]+-)*[a-z0-9]+-og\.png(?:\?v=20261222)?$/.test(image)
 const collectionAlt = image === 'https://assets.travisbreaks.com/transmissions/og/archive-13b93c0cf670.png'

@@ -136,6 +136,22 @@ export function completeExcerpt(preview: string, prose: string, limit: number): 
   return end ? prose.slice(0, end) : preview
 }
 
+// Keep automatic descriptions identical on the article and in RSS.
+export function generateDescription(body: string | undefined, keyQuote: string): string {
+  if (!body) return keyQuote
+  const clean = cleanProse(body)
+  if (!clean) return keyQuote
+  if (clean.length <= 155) return clean
+  const cut = clean.substring(0, 155)
+  const lastPeriod = cut.lastIndexOf('.')
+  const lastQuestion = cut.lastIndexOf('?')
+  const boundary = Math.max(lastPeriod, lastQuestion)
+  const preview = boundary > 80
+    ? clean.substring(0, boundary + 1)
+    : shortenedDescription(clean)
+  return completeExcerpt(preview, clean, 155)
+}
+
 export function proseWordCount(body: string): number {
   // Count the text of the archive's headings and numbered items, without
   // Markdown labels. Protect literal angle brackets in inline code from

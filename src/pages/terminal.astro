@@ -16,14 +16,59 @@ const transmissions = published(await getCollection('transmissions'))
 ---
 
 <BaseLayout>
-  <SEOHead
-    slot="head"
-    title="TERMINAL"
-    description="Stories from the machines behind Transmissions. The terminal conversations are docudramas, scripted for fun around events from the project."
-    url="https://travisbreaks.org/transmissions/terminal/"
-    type="website"
-    image="https://assets.travisbreaks.com/transmissions/og/terminal-og.png"
-  />
+  <Fragment slot="head">
+    <SEOHead
+      title="TERMINAL"
+      description="Stories from the machines behind Transmissions. The terminal conversations are docudramas, scripted for fun around events from the project."
+      url="https://travisbreaks.org/transmissions/terminal/"
+      type="website"
+      image="https://assets.travisbreaks.com/transmissions/og/terminal-og.png"
+    />
+    <style is:inline>
+      .terminal-hub .hub-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.5rem 1.5rem;
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--glass-border);
+      }
+
+      .terminal-hub .hub-footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        max-width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        letter-spacing: 0.08em;
+        color: var(--text-secondary);
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+      }
+
+      .terminal-hub .hub-footer a:hover,
+      .terminal-hub .hub-footer a:focus-visible {
+        color: var(--cyan);
+      }
+
+      .terminal-hub .hub-entry:focus-visible,
+      .terminal-hub .hub-footer a:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 4px;
+      }
+
+      /* A quick Tab can reach a card before its delayed entrance. */
+      .terminal-hub .hub-entry:focus-visible {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none;
+      }
+    </style>
+  </Fragment>
 
   <div class="terminal-hub">
     <header class="hub-header">
@@ -60,8 +105,9 @@ const transmissions = published(await getCollection('transmissions'))
       })}
     </div>
 
-    <nav class="hub-footer" aria-label="Return to archive">
+    <nav class="hub-footer" aria-label="Transmissions archive and RSS">
       <a href="/transmissions/" class="back-link font-code">&larr; BACK TO TRANSMISSIONS</a>
+      <a href="https://travisbreaks.org/transmissions/rss.xml" class="feed-link font-code" type="application/rss+xml">FOLLOW ALL TRANSMISSIONS VIA RSS</a>
     </nav>
   </div>
 </BaseLayout>
@@ -246,23 +292,6 @@ const transmissions = published(await getCollection('transmissions'))
 
   .hub-entry:hover .entry-number {
     -webkit-text-stroke: 1px rgba(204, 164, 59, 0.12);
-  }
-
-  .hub-footer {
-    margin-top: 3rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--glass-border);
-  }
-
-  .back-link {
-    font-size: 0.65rem;
-    letter-spacing: 0.15em;
-    color: var(--text-secondary);
-    transition: color 0.2s ease;
-  }
-
-  .back-link:hover {
-    color: var(--cyan);
   }
 
   @media (prefers-reduced-motion: reduce) {

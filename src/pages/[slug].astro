@@ -7,7 +7,7 @@ import EmailCapture from '../components/EmailCapture.astro'
 import ReadAlong from '../components/ReadAlong.astro'
 import FloatingPlayer from '../components/FloatingPlayer.astro'
 import { published, publicationDate } from '../lib/published'
-import { cleanProse, completeExcerpt, proseWordCount, readMinutes, shortenedDescription } from '../lib/prose'
+import { generateDescription, proseWordCount, readMinutes } from '../lib/prose'
 import terminalPlayback from '../lib/terminal-playback.js?raw'
 
 export async function getStaticPaths() {
@@ -49,22 +49,6 @@ const backUrl = isTerminal ? '/transmissions/terminal/' : '/transmissions/'
 const backLabel = isTerminal ? 'TERMINAL' : 'ALL TRANSMISSIONS'
 const backLabelFull = isTerminal ? 'BACK TO TERMINAL' : 'BACK TO ARCHIVE'
 
-// Auto-generate description from body for posts that lack an explicit one
-function generateDescription(body: string | undefined, keyQuote: string): string {
-  if (!body) return keyQuote
-  const clean = cleanProse(body)
-  if (!clean) return keyQuote
-  if (clean.length <= 155) return clean
-  const cut = clean.substring(0, 155)
-  const lastPeriod = cut.lastIndexOf('.')
-  const lastQuestion = cut.lastIndexOf('?')
-  const boundary = Math.max(lastPeriod, lastQuestion)
-  const preview = boundary > 80
-    ? clean.substring(0, boundary + 1)
-    : shortenedDescription(clean)
-  return completeExcerpt(preview, clean, 155)
-}
-
 const description = entry.data.description || generateDescription(entry.body, entry.data.key_quote)
 
 const monthOnly = entry.data.date_precision === 'month'
@@ -92,8 +76,9 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
 ---
 
 <BaseLayout>
-  <SEOHead
-    slot="head"
+  <Fragment slot="head">{caseHeadings.length > 0 && (
+    <style is:inline>article.transmission .content h2[id^="case-"] { scroll-margin-top: 6rem; }</style>
+  )}<SEOHead
     title={entry.data.title}
     description={description}
     url={articleUrl}
@@ -104,7 +89,7 @@ const readTime = hasTerminalPlayer ? undefined : readMinutes(entry.body ?? '')
     imageAlt={imageAlt}
     wordCount={wordCount}
     readTime={readTime}
-  />
+  /></Fragment>
 
   <article class="transmission">
     <!-- Back link -->

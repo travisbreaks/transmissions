@@ -56,7 +56,7 @@ const overflowCount = tags.length - 3
   data-number={displayNumber}
   data-form={upcoming ? 'upcoming' : form}
   data-summary={upcoming ? '' : searchSummary.toLowerCase()}
-  data-extra={upcoming ? undefined : [isSeed ? '' : keyQuote, description].filter(Boolean).join('\n').toLowerCase()}
+  data-extra={upcoming ? undefined : [isSeed && description?.includes(keyQuote) ? '' : keyQuote, description].filter(Boolean).join('\n').toLowerCase()}
   style={`animation-delay: ${index * 0.05}s`}
 >
   {/* An announced piece has no publication date yet, so it shows none: its
@@ -131,7 +131,6 @@ const overflowCount = tags.length - 3
   /* Announced, not published: not a link, but it answers the hover like every
      other card (Boss, 2026-09-12). */
   .card-upcoming {
-    opacity: 0.55;
     cursor: default;
   }
 

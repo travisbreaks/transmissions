@@ -1,5 +1,6 @@
 ---
 title: "THOUGHTCRIMES: Digital Brutalism & The Void Protocol"
+description: "The interface is not a window. It is a scar. The entire visual language of modern software is built on a single premise: the user must never be uncomfortable."
 date: 2026-01-05
 confidence: 97
 tags: ["protocol", "void"]

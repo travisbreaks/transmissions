@@ -2,7 +2,7 @@ import { getCollection } from 'astro:content'
 import rss from '@astrojs/rss'
 import type { APIContext } from 'astro'
 import { published, publicationDate } from '../lib/published'
-import { cleanProse, completeExcerpt, shortenedDescription } from '../lib/prose'
+import { generateDescription } from '../lib/prose'
 import { readingForFeed } from '../lib/feed-reading'
 
 export async function GET(context: APIContext) {
@@ -24,27 +24,21 @@ export async function GET(context: APIContext) {
       'Philosophical transmissions on AI interaction, consciousness, grief, and creative process. By Travis Bonnet.',
     site: new URL('/transmissions/', context.site),
     items: sorted.map((t) => {
-      // Same defect the card summaries had: stripping markdown characters alone
-      // left the audio player's control text ("Listen · ~13 min ... 0:00 --:--")
-      // at the head of every narrated item's description.
-      const clean = cleanProse(t.body || '')
-      const desc =
-        t.data.description ||
-        (clean.length <= 155
-          ? clean
-          : completeExcerpt(shortenedDescription(clean), clean, 155))
       const link = `/transmissions/${t.slug}/`
       const articleUrl = new URL(link, context.site)
 
       return {
         title: t.data.title,
         pubDate: publicationDate(t.data),
-        description: desc,
+        description: t.data.description || generateDescription(t.body, t.data.key_quote),
         content: readingForFeed(t, articleUrl),
         link,
         categories: t.data.tags,
       }
     }),
-    customData: '<language>en-us</language>',
+    xmlns: { atom: 'http://www.w3.org/2005/Atom' },
+    customData:
+      '<language>en-us</language>' +
+      '<atom:link href="https://travisbreaks.org/transmissions/rss.xml" rel="self" type="application/rss+xml" />',
   })
 }
