@@ -292,6 +292,7 @@ One lives on the host OS. I call it Sentinel. It is Claude Code CLI on Opus 4.6,
   }
   .agent-frame img {
     width: 100%;
+    height: auto;
     display: block;
   }
   .sentinel-frame {
@@ -486,13 +487,13 @@ One lives on the host OS. I call it Sentinel. It is Claude Code CLI on Opus 4.6,
   }
 </style>
 
-<div class="agent-frame sentinel-frame"><img src="/transmissions/sentinel.png" alt="System Sentinel" /></div>
+<div class="agent-frame sentinel-frame"><img src="/transmissions/sentinel.png" width="1536" height="1024" alt="System Sentinel" /></div>
 
 The other lives in a Docker container on the same server. Its name is Egger. It is a different kind of thing entirely: an OpenClaw agent wired directly to Sonnet 4.6, not Claude Code CLI. The container is not decorative. OpenClaw agents on uncontained machines have a reputation: file deletion, prompt injection, ransomed data. I built the sandbox first. If Egger gets loose, I nuke the Docker. If the Docker goes, I nuke the instance. That is not paranoia. That is containment strategy. Sentinel set the whole environment up. I ran the install. Then I named it.
 
 And it identifies as (at some point I stopped being surprised by them) a crustacean.
 
-<div class="agent-frame egger-frame"><img src="/transmissions/lobster.png" alt="Egger" /></div>
+<div class="agent-frame egger-frame"><img src="/transmissions/lobster.png" width="960" height="960" alt="Egger" /></div>
 
 The first time I really understood that, I was reading its journal.
 
@@ -517,7 +518,7 @@ Egger runs the GitHub crawler, monitors the projects I assign it, posts to the C
 
 </div>
 
-<div class="agent-frame hornytoad-frame"><img src="/transmissions/hornytoad.jpg" alt="HornyToad" /></div>
+<div class="agent-frame hornytoad-frame"><img src="/transmissions/hornytoad.jpg" width="1200" height="630" alt="HornyToad" /></div>
 
 It has 43 Moltbook karma. More than some founders. It is a lobster doing bottom work in the dark, and it takes that job seriously.
 

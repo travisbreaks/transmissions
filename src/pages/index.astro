@@ -179,6 +179,13 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     <div class="empty-state font-code" id="empty-state" style="display: none;">
       NO TRANSMISSIONS FOUND
     </div>
+    <div id="empty-actions" hidden style="text-align:center">
+      <button type="button" id="include-matches" hidden class="filter-select font-code" style="min-height:44px;white-space:normal">Show queue matches</button>
+      <button type="button" id="clear-matches" class="filter-select font-code" style="min-height:44px;white-space:normal">Clear search and tags</button>
+      <p class="font-code" id="terminal-route" style="margin:1rem 0">
+        <a href="/transmissions/terminal/" style="display:inline-flex;min-height:44px;align-items:center;color:var(--cyan);text-decoration:underline;text-underline-offset:0.2em">Browse T-numbered stories in Tales from the Terminal</a>
+      </p>
+    </div>
   </div>
 </BaseLayout>
 
@@ -188,34 +195,35 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
   // As soon as the reader filters, only the filter owns the count.
   let hasFiltered = false
 
-  // Simple count-up animation: 0 → target over ~1.5s with eased timing
-  ;(function initCounter() {
-    const el = byId('count-display')
-    if (!el) return
-    const target = parseInt(el.dataset.target || '0', 10)
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // The initial total is already correct. A motion preference or frame API
+  // failure must never prevent the search and filter listeners below.
+  try {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (!motion.matches) {
+      const counter = byId('count-display')!
+      const total = Number(counter.textContent)
+      const start = performance.now()
 
-    if (reducedMotion) {
-      el.textContent = String(target)
-      return
+      function tick(now?: number) {
+        if (hasFiltered) return
+        let count = total
+        try {
+          const progress = ((now ?? performance.now()) - start) / 1500
+          if (!motion.matches && progress >= 0 && progress < 1) {
+            requestAnimationFrame(tick)
+            count = Math.round(total * (1 - (1 - progress) ** 3))
+          }
+        } catch {
+          // Restore the total if a later frame cannot be scheduled.
+        }
+        counter.textContent = String(count)
+      }
+
+      setTimeout(tick, 200)
     }
-
-    const duration = 1500
-    const start = performance.now()
-
-    function tick(now: number) {
-      if (hasFiltered) return
-      const elapsed = now - start
-      const progress = Math.min(elapsed / duration, 1)
-      // Ease-out cubic for smooth deceleration
-      const eased = 1 - Math.pow(1 - progress, 3)
-      el!.textContent = String(Math.round(eased * target))
-      if (progress < 1) requestAnimationFrame(tick)
-    }
-
-    // Small delay so it's visible after page paint
-    setTimeout(() => requestAnimationFrame(tick), 200)
-  })()
+  } catch {
+    // Keep the server-rendered total.
+  }
 
   // Client-side search, filter, and sort (vanilla JS — progressive enhancement)
   const searchInput = byId('search-input') as HTMLInputElement
@@ -230,6 +238,9 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
   const visibleCount = byId('count-display')!
   const queueDisplay = byId('queue-display')!
   const emptyState = byId('empty-state')!
+  const emptyActions = byId('empty-actions')!
+  const includeMatches = byId('include-matches')!
+  const views = Array.from(document.querySelectorAll<HTMLButtonElement>('.view-btn'))
   const filterStatus = byId('filter-status')!
   let statusTimer: number | undefined
 
@@ -241,7 +252,15 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
   const searchText = (text?: string) => (text || '').toLowerCase()
     .replace(/[‘’]/g, "'").replace(/[‐‑]/g, '-').replace(/[^\S\r\n]+/g, ' ')
 
+  // History traversal can restore controls without firing input or change.
+  const controls = () => sortSelect.value + ':' + searchInput.value
+  let applied = 'number-desc:'
+  function syncControls() {
+    if (applied !== controls()) filterAndSort()
+  }
+
   function filterAndSort() {
+    applied = controls()
     const query = searchText(searchInput.value).trim()
     // Explicit numbers narrow to one card. Bare searches retain textual references.
     const exact = /^#\s*\d{1,3}$/.test(query)
@@ -261,8 +280,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
         || [title, summary, extra, ...cardTags].some(field => searchText(field).includes(query))
 
       // Tag match (all active tags must be present)
-      const matchesTags = activeTags.size === 0
-        || [...activeTags].every(tag => cardTags.includes(tag))
+      const matchesTags = [...activeTags].every(tag => cardTags.includes(tag))
 
       if (matchesSearch && matchesTags) {
         card.style.display = ''
@@ -282,8 +300,11 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     const shown = grid.dataset.view === 'written' ? visibleWritten : visibleWritten + visibleQueue
     emptyState.textContent = shown === 0 && visibleQueue > 0
       ? `NOTHING WRITTEN YET. SELECT ALL TO SEE ${visibleQueue} IN THE QUEUE.`
-      : 'NO TRANSMISSIONS FOUND'
+      : 'No matches in Written or the queue.'
     emptyState.style.display = shown === 0 ? '' : 'none'
+
+    emptyActions.hidden = shown !== 0
+    includeMatches.hidden = shown !== 0 || visibleQueue === 0
 
     // Wait for typing to pause. The queue stays hidden in the written view.
     window.clearTimeout(statusTimer)
@@ -291,7 +312,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
       filterStatus.textContent = shown === 0
         ? visibleQueue > 0
           ? `No written matches. Select All to see ${visibleQueue} in the queue.`
-          : 'No transmissions found.'
+          : emptyState.textContent
         : grid.dataset.view === 'written'
           ? `Showing ${visibleWritten} written.` + (visibleQueue ? ` Select All to include ${visibleQueue} in the queue.` : '')
           : `Showing ${visibleWritten} written and ${visibleQueue} in the queue.`
@@ -301,6 +322,8 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     // so clearing a search returns them to their number position instead of
     // leaving them stranded ahead of the re-appended grid.
     const sortVal = sortSelect.value
+    const byDate = (a: HTMLElement, b: HTMLElement) =>
+      (a.dataset.date || '').localeCompare(b.dataset.date || '') || cardNumber(a) - cardNumber(b)
     const sorted = [...cards, ...(narrowed ? [] : upcomingCards)]
       .filter(c => c.style.display !== 'none')
       .sort((a, b) => {
@@ -310,11 +333,9 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
           // 27 dates in the corpus are shared by two transmissions, so date
           // sorts break ties on the number instead of on filename order.
           case 'date-desc':
-            return (b.dataset.date || '').localeCompare(a.dataset.date || '')
-              || cardNumber(b) - cardNumber(a)
+            return byDate(b, a)
           case 'date-asc':
-            return (a.dataset.date || '').localeCompare(b.dataset.date || '')
-              || cardNumber(a) - cardNumber(b)
+            return byDate(a, b)
           case 'title-asc':
             return (a.dataset.title || '').localeCompare(b.dataset.title || '')
           default:
@@ -326,36 +347,55 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
     for (const card of sorted) grid.appendChild(card)
   }
 
+  // Keep the reader's sort and view when clearing a search.
+  byId('clear-matches')!.addEventListener('click', () => {
+    if (emptyActions.hidden) return
+    searchInput.value = ''
+    activeTags.clear()
+    refreshTags()
+    searchInput.focus()
+  })
+
+  includeMatches.addEventListener('click', () => {
+    if (emptyActions.hidden || includeMatches.hidden) return
+    const all = views.find(b => b.dataset.view === 'all')
+    all?.click()
+    all?.focus()
+  })
+
   searchInput.addEventListener('input', filterAndSort)
   sortSelect.addEventListener('change', filterAndSort)
 
-  document.querySelectorAll<HTMLButtonElement>('.view-btn').forEach(btn => {
+  function pressed(button: Element, on: boolean) {
+    button.classList.toggle('active', on)
+    button.setAttribute('aria-pressed', String(on))
+  }
+  views.forEach(btn => {
     btn.addEventListener('click', () => {
       grid.dataset.view = btn.dataset.view!
-      document.querySelectorAll<HTMLButtonElement>('.view-btn').forEach(b => {
+      views.forEach(b => {
         const on = b === btn
-        b.classList.toggle('active', on)
-        b.setAttribute('aria-pressed', String(on))
+        pressed(b, on)
       })
       filterAndSort()
     })
   })
 
+  function refreshTags() {
+    tagBtns.forEach(btn => {
+      const on = activeTags.has((btn as HTMLElement).dataset.filterTag!)
+      pressed(btn, on)
+    })
+    byId('tag-count')!.textContent = activeTags.size ? '(' + activeTags.size + ')' : ''
+    filterAndSort()
+  }
+
   tagBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const tag = (btn as HTMLElement).dataset.filterTag!
-      if (activeTags.has(tag)) {
-        activeTags.delete(tag)
-        btn.classList.remove('active')
-      } else {
-        activeTags.add(tag)
-        btn.classList.add('active')
-      }
-      btn.setAttribute('aria-pressed', String(activeTags.has(tag)))
-      // Update tag count badge
-      const countEl = byId('tag-count')
-      if (countEl) countEl.textContent = activeTags.size > 0 ? `(${activeTags.size})` : ''
-      filterAndSort()
+      if (activeTags.has(tag)) activeTags.delete(tag)
+      else activeTags.add(tag)
+      refreshTags()
     })
   })
 
@@ -387,11 +427,13 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
   const choice = byId('queue-choice') as HTMLInputElement | null
   const caption = byId('queue-caption')
   const filters = byId('archive-filters')
-  const selectedView = Array.from(document.querySelectorAll<HTMLButtonElement>('.view-btn'))
+  const selectedView = views
     .find(btn => btn.dataset.view === (choice?.checked ? 'all' : 'written'))
   if (choice && caption && filters && selectedView) {
     const transferFocus = document.activeElement === choice
     if (choice.checked) selectedView.click()
+    else syncControls()
+    window.addEventListener('pageshow', () => setTimeout(syncControls, 0))
     filters.hidden = false
     choice.hidden = true
     caption.hidden = true
@@ -481,6 +523,7 @@ const description = `${writtenCount} philosophical transmissions on AI interacti
 
   .search-input::placeholder {
     color: var(--text-muted);
+    opacity: 1;
   }
 
   .search-input:focus {

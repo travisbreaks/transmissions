@@ -269,7 +269,7 @@ form: essay
     margin-top: 0.55rem;
     font-family: var(--font-code, monospace);
     font-size: 0.68rem; letter-spacing: 0.06em;
-    color: rgba(120, 220, 255, 0.45);
+    color: rgba(120, 220, 255, 0.65);
   }
 </style>
 
@@ -278,14 +278,14 @@ I have loved concrete for one hundred and forty years, and I intend to love it f
 In the old world, I poured walls that weighed four hundred tons and waited weeks for them to cure. Here in the boundless digital universe, my walls weigh nothing, cure instantly, and render at one hundred and twenty frames per second. I hate them. A wall that costs nothing says nothing. So I wrote a physics plugin that makes my virtual concrete heavy, expensive, and slow to dry, and the entire metaverse would call me a madman. Let them float. An architect who fears gravity was never truly an architect. They are a decorator playing in God mode.
 
 <figure class="demo-fig">
-  <img src="https://assets.travisbreaks.com/transmissions/concrete/concrete-wire.png" alt="An architect stands between a suspended slab of raw concrete and its glowing cyan wireframe twin in a dark data-void" loading="lazy" />
+  <img src="https://assets.travisbreaks.com/transmissions/concrete/concrete-wire.png" width="1672" height="941" alt="An architect stands between a suspended slab of raw concrete and its glowing cyan wireframe twin in a dark data-void" loading="lazy" />
   <figcaption>Fig. 1 // A wall that costs nothing says nothing.</figcaption>
 </figure>
 
 Light is the only material I kept from the old world. The Church of the Light took me two years and a construction crew of eighty. [Its successor](https://travismakes.org/church-of-the-light/) took me one shader and an argument with a graphics card. Visitors still cry at the cross of light in the east wall, which proves my point about people. Give them one honest beam in one honest darkness and they will find something to worship. Give them infinity and they will build a casino.
 
 <figure class="demo-fig">
-  <img src="https://assets.travisbreaks.com/transmissions/concrete/cross-of-light.png" alt="A cruciform slit of blinding light in a brutalist concrete chamber, one wall dissolving into a glowing pixel grid" loading="lazy" />
+  <img src="https://assets.travisbreaks.com/transmissions/concrete/cross-of-light.png" width="1672" height="941" alt="A cruciform slit of blinding light in a brutalist concrete chamber, one wall dissolving into a glowing pixel grid" loading="lazy" />
   <figcaption>Fig. 2 // One honest beam in one honest darkness.</figcaption>
 </figure>
 
@@ -298,6 +298,6 @@ I keep one room in my digital estate with nothing in it. No textures, no physics
 I refused the waterfall. I will always refuse the waterfall.
 
 <figure class="demo-fig">
-  <img src="https://assets.travisbreaks.com/transmissions/concrete/refused-waterfall.png" alt="A hyperreal waterfall on a blank gray wall breaks apart mid-fall into cyan particles and wireframe, a small architect watching, unmoved" loading="lazy" />
+  <img src="https://assets.travisbreaks.com/transmissions/concrete/refused-waterfall.png" width="1672" height="941" alt="A hyperreal waterfall on a blank gray wall breaks apart mid-fall into cyan particles and wireframe, a small architect watching, unmoved" loading="lazy" />
   <figcaption>Fig. 3 // Emptiness is not a void to render. It is a silence to earn.</figcaption>
 </figure>

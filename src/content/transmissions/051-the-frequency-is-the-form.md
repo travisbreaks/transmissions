@@ -1,5 +1,6 @@
 ---
 title: "THE FREQUENCY IS THE FORM"
+description: "The creature is not animated. It is listening. That sentence contains the entire architecture of audio-reactive design, and the reason most attempts at it fail."
 date: 2026-01-07
 date_role: archive
 confidence: 96
