@@ -202,18 +202,46 @@
       if (event.relatedTarget && fp.contains(event.relatedTarget)) return;
       Promise.resolve().then(syncVisibility);
     });
-    var io = new IntersectionObserver(function (entries) {
-      var e = entries[entries.length - 1];
-      pastIt = !e.isIntersecting && e.boundingClientRect.bottom < 120;
-      if (e.isIntersecting) returnFocus();
+    // The in-page controls still work if this optional observer is unavailable.
+    var io;
+    try {
+      io = new IntersectionObserver(function (entries) {
+        if (!io || !entries.length) return;
+        var e = entries[entries.length - 1];
+        pastIt = !e.isIntersecting && e.boundingClientRect.bottom < 120;
+        if (e.isIntersecting) returnFocus();
+        syncVisibility();
+      }, { threshold: [0, 1], rootMargin: '-70px 0px 0px 0px' });
+      io.observe(inPage);
+    } catch (error) {
+      io = null;
+      pastIt = false;
       syncVisibility();
-    }, { threshold: [0, 1], rootMargin: '-70px 0px 0px 0px' });
-    io.observe(inPage);
+    }
 
     // The legacy essay buttons call lpToggle. Share one implementation with
     // the floating button and track real media events, including OS pauses.
     var attempt = 0;
+    var away = false;
+    var waitForPlay = false;
+    function holdOnDeparture() {
+      attempt++;
+      waitForPlay = true;
+      audio.pause();
+      paintPlay();
+    }
+    // A background tab can keep narrating. A previously departed page waits for Play.
+    window.addEventListener('pagehide', function () {
+      away = true;
+      holdOnDeparture();
+    });
+    window.addEventListener('pageshow', function (event) {
+      if (away || event.persisted) holdOnDeparture();
+      away = false;
+    });
     window.lpToggle = function () {
+      if (away) return;
+      waitForPlay = false;
       var current = ++attempt;
       if (!audio.paused && !audio.ended) { audio.pause(); return; }
       function rejected() {
@@ -245,7 +273,10 @@
       playIco.style.display = playing ? 'none' : 'block';
       pauseIco.style.display = playing ? 'block' : 'none';
     }
-    audio.addEventListener('play', paintPlay);
+    audio.addEventListener('play', function () {
+      if (away || waitForPlay) audio.pause();
+      paintPlay();
+    });
     audio.addEventListener('pause', paintPlay);
     audio.addEventListener('ended', paintPlay);
     audio.addEventListener('error', function () {
